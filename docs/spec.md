@@ -30,6 +30,8 @@ Use short business English without exclamation marks. Format money as $12,345.67
 
 ### Dashboard · /
 
+Use the [Focus dashboard](mockups/focus-dashboard.html) as the visual reference ([screenshot](mockups/focus-dashboard.png)). Keep its compact navigation rail, follow-ups on the left and Midnight pipeline summary with a stage distribution ring on the right. Place the monthly charts below, followed by the funnel and recent activity.
+
 1. Put Follow-ups first. Show Overdue and Today side by side, with Upcoming alongside or immediately below. Each row links to the source contact or deal and shows the due date, description and “Mark done”. Sort earliest due first. Keep each group independently scrollable when long.
 2. Show open pipeline value and expected revenue above a four-stage distribution of current open value. Each stage links to the corresponding board column.
 3. Align a monthly revenue line chart and a monthly deals-won bar chart on the same twelve months, oldest first. Include zero months and exact values on focus or hover.
@@ -49,6 +51,8 @@ Each table offers search, sortable data headings, Add, row Edit and Delete, and 
 Open create and edit forms in a right drawer. Keep the underlying view in place, focus the first field and return focus to the trigger on close. On unsaved dismissal, including Escape, offer “Keep editing” and “Discard changes”. Keep invalid input visible with field-level errors. Show a short self-dismissing confirmation after success. On failure retain input and explain how to retry.
 
 ### Pipeline · /pipeline
+
+Use the [Focus pipeline](mockups/focus-pipeline.html) as the visual reference ([screenshot](mockups/focus-pipeline.png)). Keep the compact navigation rail, full-width Midnight summary with the stage distribution ring, and six shaded columns with white deal cards and probability bars.
 
 Keep six ordered columns. Won and Lost collapse independently. Each header retains its stage name, count, value, expected amount and Add action. The board summary includes open deals only. Show deal name, organization, value, probability and applicable close date on cards. Mark overdue deals identically here and in the deals table.
 

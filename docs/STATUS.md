@@ -16,6 +16,10 @@ Codex and Claude Code share the [brand skill](../.agents/skills/brand/SKILL.md) 
 
 ## Design previews
 
+**Selected dashboard** — [Focus](mockups/focus-dashboard.html) · [Screenshot](mockups/focus-dashboard.png).
+
+**Selected pipeline** — [Focus](mockups/focus-pipeline.html) · [Screenshot](mockups/focus-pipeline.png).
+
 Open the local HTML files with the shared stylesheet and fonts in place. Each view has a PNG alongside it. The previews use illustrative records and temporary interactions. They do not connect to a database.
 
 | Design | Dashboard | Pipeline |
