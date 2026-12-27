@@ -8,32 +8,66 @@ A small business keeps track of its customers and sales in spreadsheets, inboxes
 
 Accountable is a business management system: a sales CRM that will grow into a full Business OS, including ERP. This first version, the MVP, is a complete sales CRM for one person, running on their own computer. Think of it as a private Salesforce that does the everyday CRM essentials really well. It should feel sharp, modern and professional, and be a pleasure to use.
 
-### Five sections
+### Workspace
 
-- **Dashboard**, the landing page: how sales are going at a glance. Deals won and revenue won month by month, the open pipeline and its expected revenue (each deal's value times its probability of close), a sales funnel showing how much value reaches each stage, recent activity, and the follow-ups that are coming up or overdue. It should be visually stunning, with at least a line chart, a bar chart and a visual of the pipeline. Which figures each one shows, and how, is the designer's call.
-- **Organizations**: the companies we do business with. Open one to see its contacts and deals.
-- **Contacts**: the people we deal with, including leads and customers, with a filter by status. Open one to see their organization and a timeline of everything that has happened with them.
-- **Deals**: the potential sales, with each one's stage, value and close date. Open one to see its details and its timeline. A deal still open after its expected close date stands out, in the table and on its pipeline card.
-- **Pipeline**: the deals as cards on a board, one column per stage. Drag a card to another column to change the deal's stage, or within a column to change its place; a card can be dropped anywhere in a column, and it stays where it was dropped. A new deal can be added straight into a column, at that stage. The board shows the total value and expected revenue of the deals still open, each column shows its own, and the figures change as soon as a card moves.
+The Dashboard opens first. Organizations, Contacts and Deals each have a searchable table and linked detail pages. Pipeline presents the same deals as ordered cards. A change in one view must appear in all affected views.
 
-Every table has a search box, columns you can sort by clicking their headings, a way to add a new record, and edit and delete on each row. That's how we add a new deal, a new lead or a new customer. Deleting asks first, and says what will happen to the records linked to the one being deleted.
+The following requirements capture interview decisions Q1–Q49. See the [implementation specification](spec.md) for screen behavior and acceptance examples.
 
-From any contact or deal you can log an activity (a note, call or email) and give it a follow-up date. A follow-up shows on the dashboard as a task until it's marked done. Activities can be edited and deleted too. When a deal moves to another stage, including Won or Lost, an entry such as "Moved from Proposal to Negotiation" appears in its timeline and in the dashboard's recent activity by itself.
+## Dashboard and reporting
 
-### Four kinds of record
+- **Q1, Q17–19** — Give overdue and today's follow-ups first priority on the landing page. Use calendar dates without times. Group unfinished items into Overdue, Today and Upcoming (tomorrow through seven days from today, inclusive). Later items enter Upcoming as time passes. Completing a follow-up removes it from the dashboard, records the completion date in history and allows reopening.
+- **Q20–23** — Show a historical sales funnel. Count each deal once per stage actually entered, including its initial stage. Use its value on first entry. Skipped stages contribute nothing. Returning to a stage or editing the value later leaves the original contribution unchanged.
+- **Q24–25** — Chart monthly wins and revenue for the current month and preceding eleven months. Count Won deals by actual close month. Reopening removes the win and revenue from that month. Winning again counts them in the new close month.
+- Show open value and expected revenue (sum of value times probability for open deals). Include a line chart, a bar chart, a pipeline visualization and recent activity. Reflect changes immediately.
 
-- **Organization**: a company we do business with. Name, website, industry and notes. An organization has many contacts and many deals.
-- **Contact**: a person we deal with. Name, email, phone, job title, the organization they belong to, and a status (lead, qualified or customer). A lead is a contact with the lead status, so there's no separate list of leads.
-- **Deal**: a potential sale. Name, the organization and the main contact it is with, its stage (New, Qualified, Proposal, Negotiation, Won or Lost), its value in US dollars, its probability of close, and its expected or actual close date. Each stage has a usual probability of close, and a deal takes its new stage's probability when it moves; a probability set by hand is kept until the stage changes.
-- **Activity**: something that happened, or needs to happen, with a contact or deal. Type (note, call or email), the contact or deal it relates to, a description and when it happened, and optionally a follow-up date and whether it's done.
+## Records and relationships
 
-### Sample data
+- **Q2, Q29** — Only the contact name is required. Default status to Lead. Leads are contacts with this status and share the same list. Support Qualified and Customer. Organization, email, phone and job title are optional. Allow filtering by status.
+- **Q32–33** — Only the organization name is required. Website, industry and notes are optional. Suggest existing industries while allowing new free-text values.
+- **Q28** — Warn on matching contact email addresses or organization names. Allow saving anyway.
+- **Q3, Q26–27** — Every deal requires an organization. Its optional main contact must belong to that organization. Before moving a contact to another organization, confirm removal from affected deals. Preserve deal history.
+- **Q30–31** — Require deal name, organization and USD value. Accept zero or more with up to two decimal places. Expected close date is optional. Populate stage and probability automatically. Creating a deal in a pipeline column selects that stage.
+- Show linked contacts and deals on organization pages, the organization and timeline on contact pages, and details and timeline on deal pages.
 
-Accountable comes with realistic sample data, so every screen looks alive the first time it starts: organizations across several industries, contacts at every status, deals at every stage (including deals won and lost over the past months, deals expected to close in the months ahead and a few running late), and activities with some follow-ups due soon and some overdue.
+## Deal lifecycle
 
-### Look and feel
+**Q6–7** — Use these defaults on creation and on every stage change.
 
-The look follows Accountable's brand guidelines, which take priority over any general design guidance. The MVP is light mode, designed for a laptop or desktop screen.
+| Stage | New | Qualified | Proposal | Negotiation | Won | Lost |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Probability | 10% | 25% | 50% | 75% | 100% | 0% |
+
+- Allow manual overrides in every stage, including Won and Lost. Retain the override until the stage changes. Reordering within a stage preserves it.
+- **Q8** — Won contributes full value to revenue and Lost contributes zero, regardless of probability. Open expected revenue is the sum of each open deal's value multiplied by its probability.
+- **Q4–5** — Winning automatically sets the main contact's status to Customer if present. Reopening leaves that status unchanged.
+- **Q9–11** — Allow any stage transition, including skipping, moving backward and reopening. Record every change in the deal timeline and dashboard activity. On entering Won or Lost, default the editable actual close date to today. Keep the expected date separately. Reopening clears the actual date, restores use of the expected date and preserves the earlier closure in history.
+
+## Activities and deletion
+
+- **Q12–13** — Support creating, editing and deleting notes, calls and emails with a description, occurrence date and time, and optional follow-up. Show timelines newest first. Allow logging from either a contact or a deal. Show deal activities on the deal and on the main contact's timeline at the time of logging. Changing the main contact affects future entries only. Contact-only activities stay on that contact.
+- Confirm every deletion and explain its impact on linked records before proceeding.
+
+| Record | Deletion behavior |
+| --- | --- |
+| Organization (Q14) | Block while any deals remain. Require reassignment or deletion of those deals. Detach surviving contacts. |
+| Contact (Q15) | Clear main-contact links. Keep deals and their history. Delete contact-only activities and their follow-ups. |
+| Deal (Q16) | Delete its activities, stage history and follow-ups, including entries visible on contact timelines. Keep organizations and contacts. |
+
+## Tables, forms and pipeline
+
+- **Q34–35** — Search live across relevant fields, including linked organization and contact names, ignoring case. Support sorting by column headings, adding records and editing or deleting each row. Default to 25 rows per page with options for 50 and 100.
+- **Q36, Q46** — Open create and edit forms in a side panel over the current view. Before discarding unsaved changes, offer to continue editing or discard.
+- **Q37–39** — Insert new cards at the top without disturbing existing order. Show open value and expected revenue for the board and corresponding amounts for each column. Provide six columns with independently collapsible Won and Lost columns. Show deal name, organization, value, probability and close date. Highlight open deals past their expected date in both board and table.
+- Allow drag-and-drop at any position within or across columns. Persist exact order. Immediately update stage, probability, column totals and open board totals for value and expected revenue.
+- **Q47–49** — Show brief, self-dismissing success messages. On a failed move, restore the saved card position and totals and offer Retry to repeat the move. Explain empty states and offer a relevant action such as Create deal or Clear search.
+
+## Presentation, sample data and operation
+
+- **Q40–41** — Use light mode on laptop and desktop screens. The [brand guidelines](../.agents/skills/brand/SKILL.md) take precedence over general design guidance. Use English and US formatting throughout, for example `Dec 27, 2026` and `$12,345.67`.
+- **Q42–43** — Seed 20 organizations, 50 contacts, 40 deals and 100 activities. Cover multiple industries, all statuses and stages, past wins and losses, future closes, late deals and upcoming and overdue follow-ups. Calculate dates relative to first initialization or explicit reset. Preserve existing data on ordinary launches.
+- **Q44** — Before replacing all data, `npm run seed` must warn about data loss and require explicit terminal confirmation.
+- **Q45** — Once both services are ready, `npm run dev` opens the dashboard in the default browser and prints the local URL in the terminal. Support macOS, Linux and Windows.
 
 ## Affected users and systems
 
@@ -42,7 +76,8 @@ The look follows Accountable's brand guidelines, which take priority over any ge
 
 ## Constraints
 
-- The technology in `docs/TECH_STACK.md`.
+- Follow the [technology stack](TECH_STACK.md). The React frontend uses the local FastAPI JSON API. The backend persists changes to a SQLite file and seeds a new database once.
+- Run the root npm scripts described in [project status](STATUS.md).
 - It runs locally with one documented command that works on Mac, Linux and Windows, and needs no internet connection to use.
 - Every change is kept: it's still there after a browser refresh, and every time the app starts it shows every change made before.
 - One documented command resets the data to the sample data, to start again from scratch.
@@ -54,12 +89,13 @@ The look follows Accountable's brand guidelines, which take priority over any ge
 2. Organizations, contacts (leads, qualified contacts and customers) and deals can each be added, found by searching, sorted, edited and deleted from their tables, and every change is still there after a refresh and after a restart. Deleting asks first. The reset command brings back the sample data.
 3. Contacts can be filtered by status, and each record's page shows the records it's linked to.
 4. Dragging a deal to another column on the pipeline changes its stage and its probability of close, and the deals list shows both. A card dropped anywhere in a column, including higher or lower in its own column, stays there after a refresh. The board's and the columns' totals and expected revenue change as soon as the card moves. A deal added in a column starts at that stage, and late deals stand out.
-5. An activity or follow-up logged on a contact or deal appears in its timeline, newest first, and so does an entry for each change of stage. Follow-ups show on the dashboard as upcoming or overdue until they're marked done.
+5. An activity or follow-up logged on a contact or deal appears in its timeline, newest first, and so does an entry for each change of stage. Unfinished follow-ups appear in Overdue, Today or Upcoming within the seven-day window.
 6. The dashboard's figures match the data, and they reflect a deal marked won or a new follow-up.
 7. Every screen is sharp, modern and professional, and follows the brand. The dashboard is visually stunning, with a line chart, a bar chart and a visual of the pipeline.
 8. Before it's called done, someone has used it end to end in a real browser, the way a salesperson would: every section and every action above, each screen checked by eye, with no errors in the browser's console. Passing tests is necessary, but it isn't enough.
+9. Run `npm test` with isolated databases. Verify dashboard calculations against the underlying records and confirm that tests leave user data untouched.
 
-## Open questions
+## Later releases
 
 - Sign-in, several people sharing the same data, and a record of who did what are for a later intent.
-- Making Accountable available to people beyond the computer it runs on is for later too.
+- Supabase sign-in and database hosting and deployment to Render are deferred. The MVP runs only on the local computer.
