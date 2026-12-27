@@ -1,0 +1,22 @@
+{
+  "name": "accountable",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "frontend"
+  ],
+  "scripts": {
+    "dev": "node scripts.mjs dev",
+    "seed": "uv run -m backend.seed",
+    "test": "node scripts.mjs test",
+    "build": "npm run build -w frontend"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "open": "^11.0.4",
+    "prettier": "^3.10.3"
+  }
+}

@@ -1,0 +1,231 @@
+import { test, expect, type Page } from "@playwright/test";
+const errors: string[] = [];
+test.beforeEach(({ page }) => {
+  errors.length = 0;
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => {
+    if (m.type() === "error" && !m.text().includes("ERR_FAILED"))
+      errors.push(m.text());
+  });
+});
+test.afterEach(() => expect(errors).toEqual([]));
+const button = (p: Page, name: string) =>
+  p.getByRole("button", { name, exact: true });
+async function save(p: Page) {
+  await button(p, "Save").click();
+  await expect(p.getByRole("dialog")).toHaveCount(0);
+}
+test("dashboard, offline fonts and follow-up history", async ({ page: p }) => {
+  await p.goto("/");
+  await expect(p.getByText("Today", { exact: false }).first()).toBeInViewport();
+  await expect(p.locator(".groups h3").first()).toBeInViewport();
+  await expect(p.locator(".chart svg")).toHaveCount(2);
+  await p.evaluate(() => document.fonts.ready);
+  expect(
+    await p.evaluate(
+      () =>
+        document.fonts.check("14px Instrument") &&
+        document.fonts.check("12px Jet"),
+    ),
+  ).toBeTruthy();
+  await button(p, "Mark done").first().click();
+  await expect(button(p, "Mark done")).toHaveCount(6);
+  await p.goto("/deals/1");
+  await button(p, "Reopen").click();
+  await expect(button(p, "Mark done")).toHaveCount(1);
+});
+test("list navigation, filters and drawers", async ({ page: p }) => {
+  await p.goto("/contacts");
+  await button(p, "Next").click();
+  await p.locator("tbody a").first().click();
+  await p.goBack();
+  await expect(p.getByText("2 / 2")).toBeVisible();
+  await p.getByLabel("Rows per page").selectOption("100");
+  await p.getByLabel("Status").selectOption("Customer");
+  await p.getByRole("searchbox").fill("NOTFOUND");
+  await button(p, "Clear search").click();
+  await p.locator("th button").first().click();
+  await button(p, "Add contact").click();
+  await p.getByLabel("Name").fill("New person");
+  await p.keyboard.press("Escape");
+  await button(p, "Keep editing").click();
+  await p.keyboard.press("Escape");
+  await button(p, "Discard changes").click();
+  await p.goto("/organizations");
+  await button(p, "Add organization").click();
+  await p.getByLabel("Name").fill("atlas labs");
+  await button(p, "Save").click();
+  await button(p, "Save anyway").click();
+  await expect(p.getByRole("dialog")).toHaveCount(0);
+  await p.getByRole("link", { name: "atlas labs", exact: true }).click();
+  await button(p, "Edit organization").click();
+  await p.getByLabel("Name").fill("Test firm");
+  await save(p);
+  await expect(p.locator("h1")).toContainText("Test firm");
+  await button(p, "Delete organization").click();
+  await button(p, "Delete").click();
+  await expect(p.getByRole("dialog")).toHaveCount(0);
+  await p.goto("/organizations/1");
+  await button(p, "Delete organization").click();
+  await expect(p.getByText(/Reassign or delete/)).toBeVisible();
+  await button(p, "Cancel").click();
+});
+test("board creation, override, ordering, rollback and retry", async ({
+  page: p,
+}) => {
+  await p.goto("/pipeline");
+  await button(p, "Toggle Won").click();
+  await expect(p.locator("#Won .card")).toHaveCount(0);
+  await button(p, "Add in Proposal").click();
+  await p.getByLabel("Name").fill("Browser pilot");
+  await p.getByLabel("Organization").selectOption("1");
+  await p.getByLabel("Main contact").selectOption("1");
+  await p.getByLabel("Value").fill("0.001");
+  await button(p, "Save").click();
+  await expect(p.getByRole("alert")).toBeVisible();
+  await p.getByLabel("Value").fill("1000");
+  await save(p);
+  await p.getByRole("link", { name: "Browser pilot" }).click();
+  await button(p, "Edit deal").click();
+  await p.getByLabel("Probability").fill("33");
+  await save(p);
+  await p.getByRole("link", { name: "Pipeline" }).click();
+  await button(p, "Move Browser pilot").press("Enter");
+  await p.getByLabel("Position").selectOption("2");
+  await button(p, "Move here").click();
+  await expect(p.getByRole("status")).toHaveText("Deal moved");
+  await p.reload();
+  const card = p.locator("#Proposal .card").nth(2);
+  await expect(card).toContainText("Browser pilot");
+  await expect(card).toContainText("33%");
+  await p.route("**/move", (route) => route.abort(), { times: 1 });
+  await button(p, "Move Browser pilot").click();
+  await p.getByLabel("Destination").selectOption("Negotiation");
+  await button(p, "Move here").click();
+  await expect(button(p, "Retry")).toBeVisible();
+  await expect(card).toContainText("33%");
+  await button(p, "Retry").click();
+  await expect(p.locator("#Negotiation .card").first()).toContainText("75%");
+  await p.getByRole("link", { name: "Browser pilot" }).click();
+  await expect(p.getByText(/Moved from Proposal/)).toHaveCount(1);
+  await button(p, "Log activity").click();
+  await p.getByLabel("Description").fill("Check ownership");
+  await save(p);
+  await p.getByRole("link", { name: "Ava Patel" }).click();
+  await p
+    .locator("article")
+    .filter({ hasText: "Check ownership" })
+    .getByLabel("Edit")
+    .click();
+  await p.getByLabel("Description").fill("Checked ownership");
+  await save(p);
+  await p
+    .locator("article")
+    .filter({ hasText: "Checked ownership" })
+    .getByLabel("Delete")
+    .click();
+  await p.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+  await expect(p.getByText("Checked ownership")).toHaveCount(0);
+  await p.goto("/deals");
+  await p.getByRole("searchbox").fill("browser pilot");
+  await expect(p.locator("tbody tr")).toHaveCount(1);
+  await button(p, "Delete").click();
+  await p.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+  await expect(button(p, "Clear search")).toBeVisible();
+});
+test("pointer drop persists, lost response does not duplicate history", async ({
+  page: p,
+}) => {
+  await p.goto("/pipeline");
+  const from = p.locator("#New .card").first();
+  const name = await from.locator("a").innerText();
+  const target = p.locator("#Qualified .card").first();
+  const a = (await from.boundingBox())!,
+    b = (await target.boundingBox())!;
+  await p.mouse.move(a.x + 40, a.y + 50);
+  await p.mouse.down();
+  await p.mouse.move(a.x + 55, a.y + 50, { steps: 5 });
+  await p.mouse.move(b.x + 50, b.y + 15, { steps: 20 });
+  await p.mouse.up();
+  await expect(p.getByRole("status")).toHaveText("Deal moved");
+  await p.reload();
+  await expect(target).toContainText(name);
+  await p.route(
+    "**/move",
+    async (route) => {
+      await route.fetch();
+      await route.abort();
+    },
+    { times: 1 },
+  );
+  await button(p, "Move " + name).click();
+  await p.getByLabel("Destination").selectOption("Lost");
+  await button(p, "Move here").click();
+  await button(p, "Retry").click();
+  await p
+    .locator("#Lost .card")
+    .first()
+    .getByRole("link", { name, exact: true })
+    .click();
+  await expect(
+    p.getByText("Moved from Qualified to Lost", { exact: false }),
+  ).toHaveCount(1);
+});
+test("contact, win, reopening and reassignment", async ({ page: p }) => {
+  await p.goto("/contacts");
+  await button(p, "Add contact").click();
+  await p.getByLabel("Name").fill("Jamie Browser");
+  await p.getByLabel("Organization").selectOption("1");
+  await p.getByLabel("Email").fill("AVA.PATEL@example.com");
+  await button(p, "Save").click();
+  await button(p, "Save anyway").click();
+  await p.getByRole("searchbox").fill("Jamie Browser");
+  await p.getByRole("link", { name: "Jamie Browser" }).click();
+  await button(p, "Log activity").click();
+  await p.getByLabel("Description").fill("New opportunity");
+  await p.getByLabel("Type").selectOption("Call");
+  await save(p);
+  await expect(p.getByText("New opportunity", { exact: false })).toBeVisible();
+  await p.getByRole("link", { name: "Lumen Studio" }).click();
+  await button(p, "Add deal").click();
+  await p.getByLabel("Name").fill("Win workflow");
+  await p.getByLabel("Main contact").selectOption({ label: "Jamie Browser" });
+  await p.getByLabel("Value").fill("12000");
+  await p.getByLabel("Stage").selectOption("Won");
+  await save(p);
+  await p.getByRole("link", { name: "Win workflow" }).click();
+  await button(p, "Edit deal").click();
+  await p.getByLabel("Stage").selectOption("Negotiation");
+  await save(p);
+  await expect(p.getByText("75%")).toBeVisible();
+  await p.getByRole("link", { name: "Jamie Browser" }).click();
+  await expect(p.getByText("Customer")).toBeVisible();
+  await button(p, "Edit contact").click();
+  await p.getByLabel("Organization").selectOption("2");
+  await p.getByLabel("Email").fill("");
+  await button(p, "Save").click();
+  await expect(p.getByRole("alert")).toContainText("Remove this main contact");
+  await button(p, "Save anyway").click();
+  await expect(p.getByRole("link", { name: "Orbit Systems" })).toBeVisible();
+  await button(p, "Delete contact").click();
+  await expect(p.getByRole("dialog")).toContainText("Delete 1 activity");
+  await p.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+  await expect(p.getByRole("searchbox")).toBeVisible();
+});
+test("loading, unavailable service and empty collection", async ({
+  page: p,
+}) => {
+  await p.route("**/api/organizations", (route) => route.abort(), { times: 1 });
+  await p.goto("/organizations");
+  await expect(button(p, "Retry")).toBeVisible();
+  await p.route(
+    "**/api/organizations",
+    async (route) => {
+      await expect(p.getByText("Loading workspace…")).toBeVisible();
+      await route.fulfill({ json: { items: [], total: 0 } });
+    },
+    { times: 1 },
+  );
+  await button(p, "Retry").click();
+  await expect(button(p, "Create organization")).toBeVisible();
+});

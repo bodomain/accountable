@@ -1,16 +1,27 @@
 # Project status
 
-The [product intent and interview requirements](intent.md) and [implementation specification](spec.md) are ready. The [sample data section](spec.md#sample-data) defines record counts, date rules and reset behavior. Implementation has not started. The commands below are planned and are not executable yet.
+The local CRM implements [milestones 1–7](PLAN.md) of the [MVP specification](spec.md). The dashboard, pipeline, record tables, detail pages and timelines share one SQLite database. Cross-platform release verification remains open.
 
 ## Running Accountable
 
-Follow the [technology stack](TECH_STACK.md). Use Node.js 26 (24 or later supported), npm, Python 3.12 and uv. Browser tests require installed Google Chrome. Run these commands from the repository root on macOS, Linux or Windows.
+Install Node.js 26 (24+ supported), npm, Python 3.12 and uv. Run `npm ci` and `uv sync --frozen` once from the repository root. After setup the app uses local assets and needs no internet connection.
 
-| Command | Expected behavior |
+| Command | Behavior |
 | --- | --- |
-| `npm run dev` | Start FastAPI and Vite together, print the local URL and open the dashboard once both services are ready. A new SQLite file receives sample data automatically. |
-| `npm test` | Run Vitest, pytest and Playwright Test. Browser tests start the app automatically. Tests use separate databases and any failure returns a nonzero exit code. |
-| `npm run seed` | Warn before replacing local data. Require explicit terminal confirmation to restore sample data. |
+| `npm run dev` | Start FastAPI on loopback port 8000 and Vite on 5173. Open the dashboard at http://127.0.0.1:5173 when ready. Stop with Ctrl+C. |
+| `npm run seed` | Type `RESET` to replace all records with new sample data. Any other input cancels. Refresh the browser after a reset. |
+| `npm test` | Run Vitest, pytest and Playwright in Google Chrome. The runner starts isolated services on ports 8198 and 5198. Set `CHROME_PATH` for a nonstandard Chrome executable. |
+| `npm run build` | Type-check the frontend and build it in `frontend/dist/`. |
+
+FastAPI initializes `accountable.sqlite3` in the repository root once with 20 organizations, 50 contacts, 40 deals and 100 manual activities. Dates are relative to initialization or reset. Restarting preserves edits and deletions, even after deleting every record. The API uses integer cents for dollar amounts. Tables search, sort and paginate locally over complete collections.
+
+## Verification · December 27, 2026
+
+- Linux with Node.js 26, Python 3.12 and Google Chrome 159. Verified startup, automatic browser launch, service shutdown, cancelled and confirmed reset using a dedicated test file. No user database was created or opened during verification.
+- `npm test` passed 3 frontend, 6 backend and 6 browser tests. Controlled fixtures cover funnel and monthly amounts, rounding, closed deals, reassignment, deletion, history, restart and seed behavior. Browser workflows include pointer and keyboard moves, rollback, retry after a lost response, duplicate warnings, navigation, linked records, follow-ups and service failures.
+- Inspected all five sections and the three detail page types in Chrome at 1280 × 800 and 1600 × 960. Overdue and Today fit in the initial viewport. Local fonts loaded. No unexpected console errors appeared. The failure tests intentionally abort requests.
+- `npm run build` and `uv run ruff check backend` passed. Vite reports a large bundle and dependency directive warnings. The Python test client reports an HTTPX deprecation warning.
+- Release checks pending on macOS and Windows. Verify installation, startup, browser opening, shutdown, automated tests and both reset paths there before release.
 
 Codex and Claude Code share the [brand skill](../.agents/skills/brand/SKILL.md) through the relative symlink at `.claude/skills/brand`.
 
