@@ -56,25 +56,32 @@ export function Confirm({ kind, row, close }: Props) {
   const { refresh, notify } = useCRM();
   const navigate = useNavigate(),
     location = useLocation();
-  const [info, setInfo] = useState<{ message: string; blocked?: boolean }>();
+  const [info, setInfo] = useState<{
+    message: string;
+    revision: string;
+    blocked?: boolean;
+  }>();
   const [error, setError] = useState("");
   const path = kind + "/" + row.id;
-  function load() {
-    setError("");
+  function load(message = "") {
+    setInfo(undefined);
+    setError(message);
     api(path + "/impact")
       .then(setInfo)
       .catch(() => setError("Could not check linked records."));
   }
-  useEffect(load, []);
+  useEffect(() => load(), []);
   async function remove() {
+    if (!info) return;
     try {
-      await api(path + "?confirmed=true", "DELETE");
+      await api(path + "?confirmed=true&revision=" + info.revision, "DELETE");
       close();
       if (location.pathname === "/" + path)
         navigate("/" + kind, { replace: true });
       notify("Deleted");
       await refresh();
     } catch (e) {
+      if (e instanceof ApiError && e.status === 409) return load(e.message);
       setError((e as Error).message);
     }
   }
@@ -84,7 +91,7 @@ export function Confirm({ kind, row, close }: Props) {
       <p>{info?.message || "Checking links…"}</p>
       {error && (
         <p role="alert">
-          {error} <button onClick={load}>Retry</button>
+          {error} {!info && <button onClick={() => load()}>Retry</button>}
         </p>
       )}
       <footer>
@@ -132,14 +139,17 @@ export function Drawer({ kind, row, close }: Props) {
     setDirty(true);
     setError(undefined);
     const next = { ...form, [k]: v };
-    if (k === "organization_id") next.contact_id = "";
+    if (k === "organization_id" && kind === "deals") {
+      next.contact_id =
+        Number(v) === row.organization_id ? String(row.contact_id ?? "") : "";
+    }
     if (k === "stage") {
       next.probability =
-        v === row.stage
+        row.id && v === row.stage
           ? String(row.probability)
           : String(probabilities[stages.indexOf(v)]);
       next.actual = closed(v)
-        ? v === row.stage
+        ? row.id && v === row.stage
           ? row.actual!
           : data.dashboard.today
         : "";
@@ -216,7 +226,10 @@ export function Drawer({ kind, row, close }: Props) {
       body.value = value;
     }
     if (kind === "activities" && form.occurred)
-      body.occurred = new Date(form.occurred).toISOString();
+      body.occurred =
+        row.occurred && local(new Date(row.occurred)) === form.occurred
+          ? row.occurred
+          : new Date(form.occurred).toISOString();
     setBusy(true);
     try {
       await api(
@@ -357,7 +370,7 @@ export function Drawer({ kind, row, close }: Props) {
               "text",
               undefined,
               true,
-              row.stage !== form.stage,
+              !row.id || row.stage !== form.stage,
             )}
             {field("expected", "Expected close date", "date")}
             {closed(form.stage) && field("actual", "Actual close date", "date")}

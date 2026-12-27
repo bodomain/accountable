@@ -15,7 +15,7 @@ from .store import (
     event,
     get,
     init,
-    meta,
+    initialize_schema,
     org,
     rows,
     save,
@@ -27,7 +27,7 @@ from .store import (
 def db(tmp_path):
     db = engine(tmp_path / "crm.test.sqlite3")
     with db.begin() as c:
-        meta.create_all(c)
+        initialize_schema(c)
         write(c, init, {"id": 1})
         save(c, org, {"name": "Acme"})
         save(c, contact, {"name": "A", "organization_id": 1})
@@ -103,6 +103,48 @@ def test_atomic_moves(db):
         assert client.get("/api/deals/1").json()["contact_id"] is None
 
 
+def delete_current(client, path):
+    revision = client.get(path + "/impact").json()["revision"]
+    assert (
+        client.delete(
+            path, params={"confirmed": True, "revision": revision}
+        ).status_code
+        == 200
+    )
+
+
+def test_deleted_ids_stay_retired(db):
+    with TestClient(create_app(db)) as client:
+        delete_current(client, "/api/contacts/1")
+        replacement = client.post("/api/contacts", json={"name": "B"}).json()
+        assert replacement["id"] > 1
+        assert client.patch("/api/contacts/1", json={"name": "C"}).status_code == 404
+
+
+def test_stale_delete(db):
+    with TestClient(create_app(db)) as client:
+        path = "/api/contacts/1"
+        revision = client.get(path + "/impact").json()["revision"]
+        client.post(
+            "/api/activities",
+            json={
+                "contact_id": 1,
+                "kind": "Call",
+                "description": "Follow up",
+                "occurred": "2026-12-01T10:00Z",
+                "due": "2026-12-03",
+            },
+        )
+        assert (
+            client.delete(
+                path, params={"confirmed": True, "revision": revision}
+            ).status_code
+            == 409
+        )
+        assert client.get(path + "/impact").json()["counts"]["followups"] == 1
+        delete_current(client, path)
+
+
 def test_shared_and_owned(db):
     with TestClient(create_app(db)) as client:
         client.post("/api/deals", json=new())
@@ -126,12 +168,12 @@ def test_shared_and_owned(db):
         client.patch("/api/activities/1/completion", json={"done": False})
         assert len(client.get("/api/dashboard").json()["followups"]) == 1
         client.post("/api/activities", json=a | {"contact_id": 1})
-        client.delete("/api/contacts/1?confirmed=true")
+        delete_current(client, "/api/contacts/1")
         assert client.get("/api/activities").json()["total"] == 1
-        client.delete("/api/deals/1?confirmed=true")
+        delete_current(client, "/api/deals/1")
         assert client.get("/api/activities").json()["total"] == 0
         assert not client.get("/api/dashboard").json()["recent"]
-        client.delete("/api/organizations/1?confirmed=true")
+        delete_current(client, "/api/organizations/1")
         assert client.get("/api/contacts/2").json()["organization_id"] is None
 
 
@@ -178,7 +220,8 @@ def test_seed_restart(tmp_path, monkeypatch):
     with db.begin() as c:
         assert len(rows(c, org)) == 20
         assert (
-            get(c, activity, 1)["due"] == (date.today() - timedelta(days=4)).isoformat()
+            get(c, activity, 101)["due"]
+            == (date.today() - timedelta(days=4)).isoformat()
         )
 
 
@@ -221,3 +264,22 @@ def test_closed_creation_and_validation(db):
             ).json()["contact_id"]
             is None
         )
+
+
+def test_upgrade_preserves_existing_ids(tmp_path):
+    from .store import sequences
+
+    db = engine(tmp_path / "upgrade.test.sqlite3")
+    with db.begin() as c:
+        initialize_schema(c)
+        write(c, init, {"id": 1})
+        save(c, org, {"name": "Legacy"})
+        sequences.drop(c)
+    initialize(db)
+    with db.begin() as c:
+        assert get(c, org, 1)["name"] == "Legacy"
+        c.execute(org.delete())
+    initialize(db)
+    with db.begin() as c:
+        assert save(c, org, {"name": "Replacement"}) == 2
+    db.dispose()

@@ -9,9 +9,11 @@ from .store import (
     defaults,
     engine,
     init,
+    initialize_schema,
     meta,
     org,
     save,
+    sequences,
     write,
 )
 
@@ -194,10 +196,11 @@ def populate(c, today):
 
 def initialize(db, reset=False, today=None):
     with db.begin() as c:
-        meta.create_all(c)
+        initialize_schema(c)
         if reset:
             for t in reversed(meta.sorted_tables):
-                c.execute(t.delete())
+                if t is not sequences:
+                    c.execute(t.delete())
         if not c.scalar(select(init.c.id)):
             populate(c, today or date.today())
 

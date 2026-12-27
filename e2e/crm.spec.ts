@@ -1,3 +1,5 @@
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { test, expect, type Page } from "@playwright/test";
 const errors: string[] = [];
 test.beforeEach(({ page }) => {
@@ -191,7 +193,7 @@ test("contact, win, reopening and reassignment", async ({ page: p }) => {
   await p.getByLabel("Name").fill("Win workflow");
   await p.getByLabel("Main contact").selectOption({ label: "Jamie Browser" });
   await p.getByLabel("Value").fill("12000");
-  await p.getByLabel("Stage").selectOption("Won");
+  await p.getByRole("dialog").getByLabel("Stage").selectOption("Won");
   await save(p);
   await p.getByRole("link", { name: "Win workflow" }).click();
   await button(p, "Edit deal").click();
@@ -228,4 +230,83 @@ test("loading, unavailable service and empty collection", async ({
   );
   await button(p, "Retry").click();
   await expect(button(p, "Create organization")).toBeVisible();
+});
+
+test("dashboard ring opens the selected stage", async ({ page: p }) => {
+  await p.goto("/");
+  const segment = p.getByRole("link", { name: "View Proposal pipeline" });
+  const ring = (await p.locator(".ring svg").boundingBox())!;
+  await p.mouse.click(ring.x + ring.width * 0.53, ring.y + ring.height * 0.06);
+  await expect(p).toHaveURL(/pipeline#New$/);
+  await p.goto("/");
+  await segment.press("Enter");
+  await expect(p).toHaveURL(/pipeline#Proposal$/);
+  await expect(p.locator("#Proposal")).toBeInViewport();
+});
+
+test("board defaults survive switching stages and contacts survive switching back", async ({
+  page: p,
+}) => {
+  await p.goto("/pipeline");
+  await button(p, "Add in Won").click();
+  await p.getByLabel("Name").fill("Round trip");
+  await p.getByLabel("Organization").selectOption("1");
+  await p.getByLabel("Main contact").selectOption("1");
+  await p.getByLabel("Value").fill("15");
+  await p.getByRole("dialog").getByLabel("Stage").selectOption("New");
+  await p.getByRole("dialog").getByLabel("Stage").selectOption("Won");
+  await expect(p.getByLabel("Probability")).toHaveValue("100");
+  await expect(p.getByLabel("Actual close date")).toHaveValue(
+    /\d{4}-\d{2}-\d{2}/,
+  );
+  await save(p);
+  await p.getByRole("link", { name: "Round trip" }).click();
+  await button(p, "Edit deal").click();
+  await p.getByLabel("Organization").selectOption("2");
+  await p.getByLabel("Organization").selectOption("1");
+  await expect(p.getByLabel("Main contact")).toHaveValue("1");
+  await save(p);
+});
+
+test("editing a description preserves the exact timestamp", async ({
+  page: p,
+  request,
+}) => {
+  const entry = await (
+    await request.post("/api/activities", {
+      data: {
+        contact_id: 1,
+        kind: "Note",
+        description: "Precise entry",
+        occurred: "2026-03-10T10:35:47.123456Z",
+      },
+    })
+  ).json();
+  await p.goto("/contacts/1");
+  await p
+    .getByRole("article")
+    .filter({ hasText: "Precise entry" })
+    .getByRole("button", { name: "Edit", exact: true })
+    .click();
+  await p.getByLabel("Description").fill("Changed only text");
+  await save(p);
+  const updated = await (
+    await request.get("/api/activities/" + entry.id)
+  ).json();
+  expect(updated.occurred).toBe(entry.occurred);
+  expect(updated.description).toBe("Changed only text");
+});
+
+test("Vite excludes database files outside the frontend", async ({
+  request,
+}) => {
+  const dir = await mkdtemp(join(process.cwd(), "vite-test-"));
+  try {
+    const file = join(dir, "sample.test.sqlite3");
+    await writeFile(file, "disposable test fixture");
+    const result = await request.get("/@fs/" + file.replaceAll("\\", "/"));
+    expect(result.status()).toBe(403);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });

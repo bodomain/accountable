@@ -29,6 +29,24 @@ def link(n, target, policy="SET NULL"):
     )
 
 
+sequences = s.Table(
+    "sequences",
+    meta,
+    s.Column("resource", s.String, primary_key=True),
+    col("last_id", s.Integer),
+)
+
+
+def initialize_schema(c):
+    meta.create_all(c)
+    # Bootstrap existing databases before any record can be deleted.
+    tracked = set(c.scalars(s.select(sequences.c.resource)))
+    for t in (*tables.values(), event):
+        if t.name not in tracked:
+            last = c.scalar(s.select(s.func.max(t.c.id))) or 0
+            c.execute(sequences.insert().values(resource=t.name, last_id=last))
+
+
 init = table("initialized")
 org = table("organizations", col("name"), col("industry"), col("website"), col("notes"))
 contact = table(
@@ -121,6 +139,15 @@ def get(c, t, id):
 
 def write(c, t, data, id=None):
     if id is None:
+        if t is not init:
+            data = data | {
+                "id": c.execute(
+                    sequences.update()
+                    .where(sequences.c.resource == t.name)
+                    .values(last_id=sequences.c.last_id + 1)
+                    .returning(sequences.c.last_id)
+                ).scalar_one()
+            }
         return c.execute(t.insert().values(**data)).inserted_primary_key[0]
     c.execute(t.update().where(t.c.id == id).values(**data))
     return id

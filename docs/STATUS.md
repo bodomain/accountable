@@ -2,6 +2,20 @@
 
 The local CRM implements [milestones 1–7](PLAN.md) of the [MVP specification](spec.md). The dashboard, pipeline, record tables, detail pages and timelines share one SQLite database. Cross-platform release verification remains open.
 
+## Branch review · December 27, 2026
+
+All seven findings were fixed and covered by regression tests on Linux.
+
+| Finding | Resolution |
+| --- | --- |
+| Deleted IDs could identify unrelated records | Persistent counters start at each table’s highest existing ID and survive restarts and resets. |
+| Stale deletion previews could omit new follow-ups | DELETE requires the revision returned by the impact preview. Changed records trigger a fresh preview and confirmation. |
+| Switching organizations and back cleared the main contact | Returning to the original organization restores the saved contact. |
+| Returning to the initial board stage invalidated new deals | New deals reapply the stage probability and applicable close date. |
+| Description edits truncated activity timestamps | Unchanged occurrence times retain the exact UTC timestamp. |
+| Vite allowed access to the database directory | File serving is restricted to the frontend and dependencies. A disposable SQLite fixture outside those directories returned HTTP 403. |
+| Dashboard ring segments lacked links | Each segment opens its pipeline column by pointer or keyboard. |
+
 ## Running Accountable
 
 Install Node.js 26 (24+ supported), npm, Python 3.12 and uv. Run `npm ci` and `uv sync --frozen` once from the repository root. After setup the app uses local assets and needs no internet connection.
@@ -18,7 +32,7 @@ FastAPI initializes `accountable.sqlite3` in the repository root once with 20 or
 ## Verification · December 27, 2026
 
 - Linux with Node.js 26, Python 3.12 and Google Chrome 159. Verified startup, automatic browser launch, service shutdown, cancelled and confirmed reset using a dedicated test file. No user database was created or opened during verification.
-- `npm test` passed 3 frontend, 6 backend and 6 browser tests. Controlled fixtures cover funnel and monthly amounts, rounding, closed deals, reassignment, deletion, history, restart and seed behavior. Browser workflows include pointer and keyboard moves, rollback, retry after a lost response, duplicate warnings, navigation, linked records, follow-ups and service failures.
+- `npm test` passed 3 frontend, 9 backend and 10 browser tests. Controlled fixtures cover funnel and monthly amounts, rounding, closed deals, reassignment, deletion, history, restart and seed behavior. Browser workflows include pointer and keyboard moves, rollback, retry after a lost response, duplicate warnings, navigation, linked records, follow-ups and service failures.
 - Inspected all five sections and the three detail page types in Chrome at 1280 × 800 and 1600 × 960. Overdue and Today fit in the initial viewport. Local fonts loaded. No unexpected console errors appeared. The failure tests intentionally abort requests.
 - `npm run build` and `uv run ruff check backend` passed. Vite reports a large bundle and dependency directive warnings. The Python test client reports an HTTPX deprecation warning.
 - Release checks pending on macOS and Windows. Verify installation, startup, browser opening, shutdown, automated tests and both reset paths there before release.

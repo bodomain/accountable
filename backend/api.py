@@ -1,3 +1,5 @@
+import hashlib
+import json
 from contextlib import asynccontextmanager
 from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
@@ -114,11 +116,21 @@ def timeline(manual, events):
 
 
 def impact(c, t, id):
-    get(c, t, id)
+    affected = {t.name: [get(c, t, id)]}
+
+    def linked(target, condition):
+        records = rows(c, target, condition)
+        affected[target.name] = sorted(records, key=lambda row: row["id"])
+        return records
+
+    def revision():
+        return hashlib.sha256(json.dumps(affected, sort_keys=True).encode()).hexdigest()
+
     if t is org:
-        contacts = len(rows(c, contact, contact.c.organization_id == id))
-        deals = len(rows(c, deal, deal.c.organization_id == id))
+        contacts = len(linked(contact, contact.c.organization_id == id))
+        deals = len(linked(deal, deal.c.organization_id == id))
         return {
+            "revision": revision(),
             "blocked": bool(deals),
             "counts": {"deals": deals, "contacts": contacts},
             "message": f"Reassign or delete all {deals} deals first."
@@ -126,20 +138,25 @@ def impact(c, t, id):
             else f"Detach {contacts} contacts and keep their records.",
         }
     if t is contact:
-        count = len(rows(c, deal, deal.c.contact_id == id))
-        shared = len(rows(c, activity, activity.c.logged_contact_id == id))
+        count = len(linked(deal, deal.c.contact_id == id))
+        entries = linked(
+            activity,
+            (activity.c.logged_contact_id == id) | (activity.c.contact_id == id),
+        )
+        shared = sum(a["logged_contact_id"] == id for a in entries)
         msg = f"Clear {count} deal links. Keep deal history and {shared} shared activities."
-        owned = rows(c, activity, activity.c.contact_id == id)
+        owned = [a for a in entries if a["contact_id"] == id]
     elif t is deal:
-        msg = f"Keep contacts and organization. Remove {len(rows(c, event, event.c.deal_id == id))} stage entries."
-        owned = rows(c, activity, activity.c.deal_id == id)
+        msg = f"Keep contacts and organization. Remove {len(linked(event, event.c.deal_id == id))} stage entries."
+        owned = linked(activity, activity.c.deal_id == id)
     else:
         msg = "Remove this entry from all timelines."
-        owned = [get(c, t, id)]
+        owned = affected[t.name]
     due = sum(bool(a["due"]) for a in owned)
     activities = "activity" if len(owned) == 1 else "activities"
     followups = "follow-up" if due == 1 else "follow-ups"
     return {
+        "revision": revision(),
         "counts": {"activities": len(owned), "followups": due},
         "message": f"{msg} Delete {len(owned)} {activities} and {due} {followups}.",
     }
@@ -217,12 +234,17 @@ def create_app(database=None):
             return impact(c, table(resource), id)
 
     @app.delete("/api/{resource}/{id}")
-    def delete(resource: str, id: int, confirmed: bool = False):
+    def delete(resource: str, id: int, confirmed: bool = False, revision: str = ""):
         with lock, db() as c:
             t = table(resource)
             info = impact(c, t, id)
             if info.get("blocked") or not confirmed:
                 conflict(info["message"], **info.get("counts", {}))
+            if revision != info["revision"]:
+                conflict(
+                    "Records changed. Review the updated impact before deleting.",
+                    **info["counts"],
+                )
             c.execute(t.delete().where(t.c.id == id))
             return {"deleted": id}
 

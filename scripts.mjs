@@ -72,7 +72,18 @@ if (mode === "test") {
     }
     server = await createServer({
       root: "frontend",
-      server: { host, port, strictPort: true, proxy: { "/api": target } },
+      server: {
+        host,
+        port,
+        strictPort: true,
+        proxy: { "/api": target },
+        fs: {
+          allow: [
+            join(process.cwd(), "frontend"),
+            join(process.cwd(), "node_modules"),
+          ],
+        },
+      },
     });
     await server.listen();
     console.log(url);

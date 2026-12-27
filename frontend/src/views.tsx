@@ -63,19 +63,24 @@ function Summary({ rows }: { rows: Row[] }) {
       </div>
       <div className="distribution">
         <div className="ring">
-          <svg viewBox="0 0 100 100" aria-hidden="true">
+          <svg viewBox="0 0 100 100" aria-label="Open pipeline by stage">
             <circle cx="50" cy="50" r="44" stroke="#255467" />
             {slices.map(({ s, color, length, offset }) => (
-              <circle
+              <Link
                 key={s}
-                cx="50"
-                cy="50"
-                r="44"
-                stroke={color}
-                pathLength="100"
-                strokeDasharray={length + " " + (100 - length)}
-                strokeDashoffset={-offset}
-              />
+                to={"/pipeline#" + s}
+                aria-label={"View " + s + " pipeline"}
+              >
+                <circle
+                  cx="50"
+                  cy="50"
+                  r="44"
+                  stroke={color}
+                  pathLength="100"
+                  strokeDasharray={length + " " + (100 - length)}
+                  strokeDashoffset={-offset}
+                />
+              </Link>
             ))}
           </svg>
           <b>{open.count}</b>open deals
