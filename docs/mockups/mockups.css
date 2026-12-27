@@ -1,0 +1,801 @@
+@font-face {
+  font-family: Instrument;
+  src: url(fonts/instrument-sans.woff2);
+  font-weight: 100 900;
+}
+@font-face {
+  font-family: Jet;
+  src: url(fonts/jetbrains-mono.woff2);
+  font-weight: 100 900;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  --ink: #073b4c;
+  --green: #06d6a0;
+  --paper: #f0f4f5;
+  --muted: #54707a;
+  --rail: 202px;
+  margin: 0;
+  background: var(--paper);
+  font: 14px Instrument;
+  color: var(--ink);
+}
+a,
+button {
+  color: inherit;
+  text-decoration: none;
+}
+button {
+  border: none;
+  background: none;
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+}
+a[href]:hover,
+button:hover {
+  filter: brightness(0.85);
+  text-decoration: underline;
+}
+svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  stroke-width: 1.8;
+}
+h1,
+h2,
+h3 {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+h1 {
+  font-size: 28px;
+  letter-spacing: -0.9px;
+}
+h2 {
+  font-size: 18px;
+  letter-spacing: -0.4px;
+  margin-bottom: 14px;
+  justify-content: space-between;
+}
+h3 {
+  font-size: 15px;
+}
+small {
+  display: block;
+  color: var(--muted);
+  font: 500 13px Instrument;
+  letter-spacing: 0;
+}
+code,
+time,
+strong,
+em,
+text {
+  font-family: Jet;
+  letter-spacing: -0.04em;
+}
+code {
+  font-size: 13px;
+  font-weight: 600;
+}
+time {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+time svg {
+  width: 15px;
+}
+strong {
+  font-size: 24px;
+  display: block;
+  margin-top: 3px;
+}
+em {
+  display: inline-block;
+  font: 600 12px Jet;
+  letter-spacing: -0.04em;
+  padding: 3px 7px;
+  background: var(--paper);
+  border-radius: 8px;
+}
+aside {
+  background: var(--ink);
+  color: #cdd8db;
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: var(--rail);
+  display: flex;
+  flex-direction: column;
+  padding: 26px 15px;
+}
+.brand,
+.user,
+nav a,
+.top,
+.top button,
+.task,
+.activity a,
+.company,
+.price,
+.metrics,
+.summary,
+.legend,
+.legend a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.brand {
+  font-size: 21px;
+  font-weight: 750;
+  letter-spacing: -0.9px;
+  color: white;
+  margin: 0 auto;
+}
+.brand svg {
+  height: 32px;
+  width: 32px;
+}
+nav {
+  margin-top: 42px;
+}
+nav a {
+  padding: 14px;
+  font-weight: 550;
+  margin-bottom: 6px;
+  border-radius: 12px;
+}
+.active,
+.top button {
+  background: var(--green);
+  color: var(--ink);
+  font-weight: 650;
+}
+.user {
+  margin: auto auto 0;
+  font-weight: 600;
+}
+.user span,
+.activity span,
+.company span {
+  display: grid;
+  place-items: center;
+  background: #ccf7eb;
+  color: var(--ink);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  font-weight: 700;
+}
+.user small {
+  color: inherit;
+  opacity: 0.8;
+  margin-top: 3px;
+  font-size: 12px;
+}
+main {
+  margin-left: var(--rail);
+  padding: 24px;
+}
+.top {
+  margin-bottom: 20px;
+  gap: 22px;
+}
+.top time {
+  margin-left: auto;
+  font-size: 14px;
+}
+.top button {
+  padding: 12px 18px;
+  border-radius: 12px;
+}
+section,
+article,
+.lane header {
+  background: white;
+  border-radius: 16px;
+  padding: 20px;
+}
+.dashboard,
+.groups,
+.board,
+.cards {
+  display: grid;
+  gap: 16px;
+}
+.dashboard {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.follow,
+.summary {
+  grid-column: 1/-1;
+}
+.groups {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+.group {
+  max-height: 210px;
+  overflow: auto;
+}
+.group:first-child h3 svg,
+.late svg {
+  background: #ef476f;
+  stroke: white;
+  padding: 2px;
+  border-radius: 6px;
+  width: 19px;
+  height: 19px;
+}
+.group h3 {
+  margin-bottom: 5px;
+}
+.task {
+  padding: 9px 0;
+}
+.task small,
+.activity small {
+  margin-top: 3px;
+}
+.task time,
+.activity time {
+  margin-left: auto;
+}
+.task button {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  box-shadow: inset 0 0 0 1.5px #aac0c6;
+  border-radius: 6px;
+  color: transparent;
+}
+.task button:hover {
+  background: var(--green);
+  color: var(--ink);
+}
+.summary {
+  gap: 4%;
+  justify-content: space-between;
+}
+.metrics {
+  gap: 32px;
+  font-weight: 550;
+}
+.dist {
+  flex: 1;
+}
+.ring,
+.meter {
+  display: none;
+}
+.line {
+  display: flex;
+  gap: 4px;
+  height: 14px;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.legend {
+  justify-content: space-between;
+  margin-top: 12px;
+  font-size: 13px;
+}
+.legend a {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: none;
+}
+.legend code {
+  display: block;
+  width: 100%;
+  padding-left: 16px;
+}
+.chart > svg {
+  width: 100%;
+  height: 177px;
+  display: block;
+}
+text {
+  font-size: 11px;
+  fill: var(--muted);
+}
+.funnel > div {
+  display: grid;
+  grid-template-columns: 92px 1fr 102px;
+  align-items: center;
+  gap: 10px;
+  height: 31px;
+}
+.funnel b {
+  display: block;
+  height: 14px;
+  border-radius: 4px;
+}
+.funnel code {
+  text-align: right;
+}
+.activity a {
+  padding: 6px 0;
+}
+.activity a:nth-child(3) span {
+  background: #fff0ce;
+}
+.activity a:nth-child(4) span {
+  background: #ffe5dc;
+}
+.activity a:nth-child(5) span {
+  background: #dff3fa;
+}
+.pipe .summary {
+  margin-bottom: 20px;
+}
+.board {
+  grid-template-columns: repeat(6, minmax(187px, 1fr));
+  overflow: auto;
+  align-items: start;
+}
+.lane header,
+article {
+  padding: 16px;
+}
+.lane header {
+  background: transparent;
+  padding: 4px 2px 16px;
+}
+.lane strong {
+  font-size: 19px;
+  margin: 9px 0 3px;
+}
+.lane small code {
+  font-size: 12px;
+}
+.lane h3 {
+  gap: 6px;
+}
+.lane button {
+  display: grid;
+  place-items: center;
+  background: white;
+  border-radius: 8px;
+  width: 24px;
+  height: 24px;
+}
+.lane button:first-of-type {
+  margin-left: auto;
+}
+.lane em {
+  background: white;
+}
+.cards {
+  gap: 12px;
+}
+article b {
+  font-size: 16px;
+  display: block;
+  letter-spacing: -0.3px;
+  margin: 9px 0 14px;
+}
+.company {
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--muted);
+  gap: 7px;
+}
+.company span {
+  border-radius: 7px;
+  width: 24px;
+  height: 24px;
+  background: color-mix(in srgb, var(--stage) 25%, white);
+}
+.price {
+  justify-content: space-between;
+}
+.price code {
+  font-size: 15px;
+}
+.price em {
+  background: var(--paper);
+}
+article time {
+  margin-top: 15px;
+}
+.late {
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 11px;
+  gap: 4px;
+}
+.fold .cards {
+  display: none;
+}
+.fold button:first-of-type {
+  transform: rotate(180deg);
+}
+dialog {
+  border: none;
+  margin: 0 0 0 auto;
+  height: 100vh;
+  max-height: 100vh;
+  padding: 32px;
+  width: 410px;
+  color: inherit;
+}
+dialog::backdrop {
+  background: #073b4c55;
+}
+input,
+select {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  margin: 6px 0 22px;
+}
+:focus-visible {
+  outline: 3px solid #118ab2;
+  outline-offset: 2px;
+}
+/* Compact rail and circular breakdown */
+.focus {
+  --rail: 112px;
+}
+.focus aside,
+.spectrum aside {
+  background: white;
+  color: var(--ink);
+}
+.focus aside {
+  padding: 22px 6px;
+}
+.focus nav a,
+.focus .brand {
+  flex-direction: column;
+  font-size: 13px;
+  padding: 12px 0;
+  letter-spacing: 0;
+  gap: 7px;
+}
+.focus .brand,
+.spectrum .brand {
+  color: inherit;
+}
+.focus nav {
+  margin-top: 20px;
+}
+.focus nav svg {
+  width: 22px;
+  height: 22px;
+}
+.focus .user div {
+  display: none;
+}
+.focus .dashboard {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.focus .follow {
+  grid-column: span 4;
+}
+.focus .groups {
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.focus .group:last-child {
+  grid-column: span 2;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 14px;
+}
+.focus .group:last-child h3 {
+  grid-column: span 2;
+}
+.focus .summary {
+  grid-column: span 2;
+  background: var(--ink);
+  color: white;
+  display: block;
+}
+.focus .metrics {
+  justify-content: space-between;
+  gap: 8px;
+  color: #cdd8db;
+}
+.focus strong {
+  font-size: 20px;
+}
+.focus .metrics strong {
+  color: white;
+}
+.focus .metrics > div:first-child strong {
+  color: var(--green);
+}
+.focus .dist {
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  gap: 16px;
+  margin-top: 23px;
+}
+.focus .ring {
+  display: grid;
+  place-items: center;
+  width: 42%;
+  max-width: 170px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+.ring b {
+  display: grid;
+  place-content: center;
+  background: var(--ink);
+  border-radius: 50%;
+  width: 78%;
+  height: 78%;
+  text-align: center;
+  font: 600 26px Jet;
+}
+.ring small {
+  color: #cdd8db;
+}
+.focus .line {
+  display: none;
+}
+.focus .legend {
+  display: grid;
+  margin: 0;
+}
+.focus .legend a {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 8px;
+}
+.focus .legend code {
+  padding: 0;
+}
+.focus .dashboard > section:nth-child(n + 3) {
+  grid-column: span 3;
+}
+.focus.pipe .summary {
+  display: flex;
+  justify-content: flex-start;
+  gap: 5%;
+}
+.focus.pipe .metrics {
+  gap: 44px;
+}
+.focus.pipe .dist {
+  margin: 0;
+  justify-content: flex-end;
+}
+.focus.pipe .ring {
+  width: 85px;
+}
+.focus.pipe .ring b {
+  font-size: 16px;
+}
+.focus.pipe .ring small {
+  font-size: 10px;
+}
+.focus.pipe .legend {
+  grid-template-columns: 1fr 1fr;
+  column-gap: 28px;
+}
+.focus .lane {
+  padding: 9px;
+  background: #dfe9eb;
+  border-radius: 16px;
+}
+.focus .board {
+  grid-template-columns: repeat(6, minmax(198px, 1fr));
+}
+.focus .lane header {
+  padding: 6px 4px 12px;
+}
+.focus article {
+  display: flex;
+  flex-direction: column;
+  padding: 13px;
+}
+.focus article b {
+  order: -1;
+  margin: 0 0 4px;
+}
+.focus .company span {
+  display: none;
+}
+.focus .price {
+  margin-top: 12px;
+}
+.focus .meter {
+  display: block;
+  height: 4px;
+  border-radius: 8px;
+  background: var(--paper);
+  margin-top: 7px;
+}
+.meter div {
+  height: 100%;
+  background: var(--stage);
+  border-radius: 8px;
+}
+.focus article time {
+  margin-top: 10px;
+}
+/* Calendar groups and stage colors */
+.spectrum {
+  --rail: 186px;
+}
+.spectrum aside {
+  inset: 16px auto 16px 16px;
+  border-radius: 20px;
+  padding: 20px 10px;
+}
+.spectrum main {
+  margin-left: calc(var(--rail) + 16px);
+}
+.spectrum .active {
+  background: var(--ink);
+  color: white;
+}
+.spectrum .brand {
+  font-size: 19px;
+}
+.spectrum .follow {
+  background: none;
+  padding: 0;
+}
+.spectrum .groups {
+  gap: 16px;
+}
+.spectrum .group {
+  background: white;
+  border-radius: 16px;
+  padding: 0 16px 9px;
+}
+.spectrum .group h3 {
+  padding: 13px 16px;
+  margin: 0 -16px 6px;
+  background: #ffdedc;
+}
+.spectrum .group:nth-child(2) h3 {
+  background: #b4f4e3;
+}
+.spectrum .group:nth-child(3) h3 {
+  background: #ffe7b0;
+}
+.spectrum .group em {
+  background: white;
+  margin-left: auto;
+}
+.spectrum .dashboard {
+  grid-template-columns: 1.3fr 1fr 1fr;
+}
+.spectrum .summary {
+  display: block;
+  grid-column: auto;
+}
+.spectrum .metrics {
+  justify-content: space-between;
+  gap: 10px;
+}
+.spectrum strong {
+  font-size: 19px;
+}
+.spectrum .legend {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  margin-top: 20px;
+}
+.spectrum .legend code {
+  margin-left: auto;
+  width: auto;
+}
+.spectrum .line {
+  margin-top: 19px;
+  height: 22px;
+}
+.spectrum .funnel {
+  grid-column: span 2;
+}
+.spectrum .chart > svg {
+  height: 188px;
+}
+.spectrum.pipe .summary {
+  display: flex;
+}
+.spectrum.pipe .metrics {
+  gap: 48px;
+}
+.spectrum.pipe .legend {
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 32px;
+  margin: 0;
+}
+.spectrum.pipe .line,
+.spectrum .lane i {
+  display: none;
+}
+.spectrum .lane header {
+  padding: 14px;
+  background: color-mix(in srgb, var(--stage) 34%, white);
+  margin-bottom: 14px;
+}
+.spectrum .lane header small {
+  color: var(--ink);
+}
+.spectrum .company span {
+  background: var(--ink);
+  color: white;
+  border-radius: 50%;
+}
+.spectrum article {
+  display: grid;
+}
+.spectrum .price {
+  order: -1;
+  margin-bottom: 18px;
+}
+.spectrum .price code {
+  font-size: 17px;
+}
+.spectrum .price em {
+  background: color-mix(in srgb, var(--stage) 27%, white);
+}
+.spectrum article b {
+  margin-bottom: 0;
+}
+@media (max-width: 1400px) {
+  .metrics {
+    gap: 14px;
+  }
+  strong,
+  .spectrum strong {
+    font-size: 17px;
+  }
+  .focus .legend a {
+    display: flex;
+  }
+  .focus .legend code {
+    width: 100%;
+  }
+  .focus .ring {
+    width: 35%;
+  }
+  .task {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .task time {
+    font-size: 11px;
+  }
+  .focus .metrics strong {
+    font-size: 16px;
+  }
+  .focus.pipe .legend code {
+    width: auto;
+  }
+  .spectrum .dashboard {
+    grid-template-columns: 1fr 1fr;
+  }
+  .spectrum .funnel {
+    grid-column: auto;
+  }
+  .spectrum .activity {
+    grid-column: span 2;
+  }
+}
