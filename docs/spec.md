@@ -10,29 +10,34 @@ A small business tracks customers and sales across spreadsheets, inboxes and peo
 
 Accountable is a sales CRM for one salesperson on their own computer. It brings organizations, contacts, deals, activity history and follow-ups into one workspace. The dashboard opens first and summarizes work due and sales activity. The records and pipeline views share the same data, which persists across refreshes and restarts. After setup, the app works offline.
 
-The current product uses a light desktop layout, English and US dollars, with six fixed pipeline stages. Accounts, shared access, hosting, ERP, AI, integrations, mobile layouts, dark mode, import and export, custom fields, tags and reports beyond the dashboard are outside the current scope.
+The product uses a desktop layout with light and dark modes, English and US dollars, and six fixed pipeline stages. Accounts, shared access, hosting, ERP, AI, integrations, mobile layouts, import and export, custom fields, tags and reports beyond the dashboard are outside the current scope.
 
 ## Application shell
 
 A persistent left navigation rail links to Dashboard, Organizations, Contacts, Deals and Pipeline. Show the selected section by name and icon with a filled background. Put the page title and primary action above the content. Browser Back restores the previous list, search, filters, sort and page. Record names link to detail pages.
 
-Use light mode for laptop and desktop. At 1280 × 800 the first dashboard viewport must show overdue and today's work without scrolling. Keep the page width stable. Allow horizontal scrolling inside the board and wide tables. Use a 24 px page inset, 16 px panel gaps and 16 px corner radii. Use whitespace and surface color to separate panels. Avoid panel outlines, colored edge strips, top rules and gradients.
+A keyboard-accessible toggle in the top bar switches the entire app between light and dark mode on every page, including record details. The selected mode also applies to drawers, dialogs and charts. Light mode is the default. Reloading restores the selected mode. The device's appearance setting has no effect on the app's mode. Preserve the existing light appearance apart from the toggle.
+
+At 1280 × 800 the first dashboard viewport must show overdue and today's work without scrolling. Keep the page width stable. Allow horizontal scrolling inside the board and wide tables. Use a 24 px page inset, 16 px panel gaps and 16 px corner radii. Use whitespace and surface color to separate panels. Avoid panel outlines, colored edge strips, top rules and gradients.
 
 ### Visual language
 
 Bundle fonts locally for offline use. Use Instrument Sans for headings and body, JetBrains Mono for numbers, identifiers and code, and Instrument Serif only for occasional editorial accents. Use 28 px page headings, 18 px section headings and 14–16 px body text. Right-align monetary columns and use tabular figures.
 
-| Role               | Fill                                    | Foreground         |
-| ------------------ | --------------------------------------- | ------------------ |
-| Page and panels    | Mist gray `#F0F4F5` and white `#FFFFFF` | Midnight `#073B4C` |
-| Primary action     | Sea Green `#06D6A0`                     | Midnight           |
-| Secondary emphasis | Marigold `#FFC145`                      | Midnight           |
-| Third series       | Coral `#F78C6B`                         | Midnight           |
-| Information        | Cerulean `#118AB2`                      | White              |
-| Alert              | Raspberry `#EF476F`                     | White              |
-| Dark navigation    | Midnight                                | Sea Mist `#CDD8DB` |
+| Role               | Fill                                                       | Foreground         |
+| ------------------ | ---------------------------------------------------------- | ------------------ |
+| Light surfaces     | Mist gray `#F0F4F5` page, white `#FFFFFF` panels and cards | Midnight `#073B4C` |
+| Dark surfaces      | `#04232E` page, black `#000000` panels and cards           | Sea Mist `#CDD8DB` |
+| Primary action     | Sea Green `#06D6A0`                                        | Midnight           |
+| Secondary emphasis | Marigold `#FFC145`                                         | Midnight           |
+| Third series       | Coral `#F78C6B`                                            | Midnight           |
+| Information        | Cerulean `#118AB2`                                         | White              |
+| Alert              | Raspberry `#EF476F`                                        | White              |
+| Dark navigation    | Midnight                                                   | Sea Mist `#CDD8DB` |
 
-For adjacent series use Sea Green, Marigold, Coral, Cerulean, then Raspberry. Use Midnight for small labels on white. Pair alerts with a symbol and readable text, for example a white clock on Raspberry beside a Midnight “Overdue” label. Give keyboard focus a visible ring. Provide text equivalents for charts and a keyboard alternative to dragging.
+Define theme colors in one shared set of tokens and use those tokens throughout the interface and charts. Use Midnight for small labels on white and Sea Mist for small labels on dark surfaces. Where Sea Green or Marigold is used as text, use a darker shade on light surfaces and a lighter shade on dark surfaces. Pair alerts with a symbol and readable text, such as a white clock on Raspberry beside an “Overdue” label in the current mode's text color. Give keyboard focus a visible ring in both modes.
+
+For adjacent chart series use Sea Green, Marigold, Coral, Cerulean, then Raspberry. Apply the current mode to charts, including plot surfaces, axes, gridlines, labels, legends and tooltips. Keep text readable in both modes. Provide text equivalents for charts and a keyboard alternative to dragging.
 
 Use short business English without exclamation marks. Format money as $12,345.67, dates as Dec 27, 2026 and probabilities as 75%. Include the currency symbol in totals, tooltips and axis labels. Use “No close date” for missing dates.
 
@@ -40,7 +45,7 @@ Use short business English without exclamation marks. Format money as $12,345.67
 
 ### Dashboard · /
 
-Use the [Focus dashboard](mockups/focus-dashboard.html) as the visual reference ([screenshot](mockups/focus-dashboard.png)). Keep its compact navigation rail, follow-ups on the left and Midnight pipeline summary with a stage distribution ring on the right. Place the monthly charts below, followed by the funnel and recent activity.
+Use the [Focus dashboard](mockups/focus-dashboard.html) as the light-mode visual reference ([screenshot](mockups/focus-dashboard.png)). Keep its compact navigation rail, follow-ups on the left and pipeline summary with a stage distribution ring on the right. Use Midnight for the summary in light mode. Place the monthly charts below, followed by the funnel and recent activity.
 
 1. Put Follow-ups first. Show Overdue and Today side by side, with Upcoming alongside or immediately below. Each row links to the source contact or deal and shows the due date, description and “Mark done”. Sort earliest due first. Keep each group independently scrollable when long.
 2. Show open pipeline value and expected revenue above a four-stage distribution of current open value. Each ring segment links to the corresponding board column and can be activated by pointer or keyboard.
@@ -62,7 +67,7 @@ Open create and edit forms in a right drawer. Keep the underlying view in place,
 
 ### Pipeline · /pipeline
 
-Use the [Focus pipeline](mockups/focus-pipeline.html) as the visual reference ([screenshot](mockups/focus-pipeline.png)). Keep the compact navigation rail, full-width Midnight summary with the stage distribution ring, and six shaded columns with white deal cards and probability bars.
+Use the [Focus pipeline](mockups/focus-pipeline.html) as the light-mode visual reference ([screenshot](mockups/focus-pipeline.png)). Keep the compact navigation rail, full-width summary with the stage distribution ring, and six shaded columns with deal cards and probability bars. Use Midnight for the summary and white for deal cards in light mode.
 
 Keep six ordered columns. Won and Lost collapse independently. Each header retains its stage name, count, value, expected amount and Add action. The board summary includes open deals only. Show deal name, organization, value, probability and applicable close date on cards. Mark overdue deals identically here and in the deals table.
 
@@ -136,6 +141,8 @@ Compute summaries from all persisted records independently of pagination. Refres
 
 Both services bind to loopback and serve runtime assets locally. Vite serves files from the frontend and its dependencies, and does not serve the SQLite database file. Use mature libraries for grids, charts and drag-and-drop.
 
+Use the existing dependencies for theme switching and chart styling.
+
 Under `/api`, expose JSON collection GET and POST plus item GET, PATCH and DELETE for organizations, contacts, deals and activities. List responses include items and total matching count. Provide GET dashboard and pipeline summaries, GET timelines under contact and deal items, GET deletion impact under each item, PATCH activity completion and POST deal moves with destination stage and index. Use the same lifecycle logic for every write path. Return field errors for invalid input and a conflict with affected counts for blocked deletes or links requiring confirmation.
 
 - `npm run dev` starts both services on macOS, Linux and Windows. Once ready, print the local URL and open the dashboard in the default browser.
@@ -169,6 +176,7 @@ Run `npm test` from the repository root with no services running. Run all suites
 - Use pytest through uv for backend lifecycle rules, transaction integrity, reporting and seed behavior.
 - Use `@playwright/test` in `e2e/` with the installed Google Chrome. Start both services automatically with isolated storage and stop them after the run. Suppress the interactive browser launch during tests.
 - Give tests dedicated database files, including restart and reset checks. Never open or reset the user's database during tests.
+- Include a browser test that switches to dark mode, reloads the page and verifies that dark mode is still active.
 
 Verify the following with controlled fixtures.
 
@@ -181,4 +189,4 @@ Verify the following with controlled fixtures.
 | Set due dates yesterday, today, +7 and +8 days                                                      | First three appear in separate groups. Last enters Upcoming tomorrow. Completion and reopening update history and dashboard        |
 | Cancel reset, restart, then confirm reset                                                           | Edits survive cancellation and restart. Confirmed reset restores seed counts and relative dates                                    |
 
-Before release, use every section and action in a real browser, including search, pagination, duplicate warnings, deletion consequences and keyboard moves. Inspect each screen visually against the brand, verify offline fonts and loading, empty and error states, and check the console for errors. Record results separately from this specification.
+Before release, run `npm run check` from the repository root. Use every section and action in a real browser, including search, pagination, duplicate warnings, deletion consequences and keyboard moves. Verify the theme toggle on every page. Inspect each screen in both modes against the brand and check text readability, including chart labels and tooltips. Verify offline fonts and loading, empty and error states, and check the console for errors. Record results separately from this specification.
