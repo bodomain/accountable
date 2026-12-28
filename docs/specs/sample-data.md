@@ -16,4 +16,5 @@
 - **M4.** Every sample deal has a full stage history, so timelines and the funnel look right from the start.
 - **M5.** Emails and websites use the reserved `.example` domain, so nothing points at a real company.
 - **M6.** The sample Won and Lost columns start newest first.
+- **M7.** Sample organizations, contacts, deals and activities show "Sample data" as who added and last changed them.
 

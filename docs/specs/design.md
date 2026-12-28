@@ -6,13 +6,13 @@ The brand skill is the source for all of this, and it takes priority over any ge
 
 Every color is a token with a light and a dark value, and every screen uses the tokens. Where this file says a panel, card or backing is in the panel color, it's white in light mode and dark Midnight in dark mode. Ink is Midnight in light mode and Sea Mist in dark mode.
 
-Dark mode keeps the brand skill's page and Sea Mist ink, but not its black panels, because clarity and contrast come first. On black, shadows vanish and a dialog barely shows against a dimmed page. So dark mode is built in three layers that each get a step lighter: the page, then panels and cards, then dialogs, picker lists, chart tooltips and messages. Each layer stands out from the one beneath it, as white panels do on the light page.
+Dark mode keeps the brand skill's page and Sea Mist ink, but not its black panels, because clarity and contrast come first. On black, shadows vanish and a dialog barely shows against a dimmed page. So dark mode is built in three layers that each get a step lighter: the page, then panels and cards, then dialogs, picker lists, user menu, search results, chart tooltips and messages. Each layer stands out from the one beneath it, as white panels do on the light page.
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
 | Page | `#F0F4F5` | `#04232E` | Page background, row hover, inputs, secondary buttons, percentage pills |
-| Panel | `#FFFFFF` | `#0B3240` | Panels, cards, the top bar, the revenue figure's backing |
-| Raised | `#FFFFFF` | `#12404F` | Dialogs, picker lists, chart tooltips and messages, which float over the rest |
+| Panel | `#FFFFFF` | `#0B3240` | Panels, cards, the top bar, the sign-in panel, the revenue figure's backing |
+| Raised | `#FFFFFF` | `#12404F` | Dialogs, picker lists, user menu, search results, chart tooltips and messages, which float over the rest |
 | Ink | `#073B4C` Midnight | `#CDD8DB` Sea Mist | Body text and headings, the revenue line, the deals-won bars, the Won fill |
 | Ink on Won | `#CDD8DB` Sea Mist | `#073B4C` Midnight | Text on the Won fill |
 | Midnight | `#073B4C` | `#073B4C` | Text on Sea Green, Marigold and Coral, including on the revenue chart's fill |
@@ -21,7 +21,7 @@ Dark mode keeps the brand skill's page and Sea Mist ink, but not its black panel
 | Grid | `#E4ECEE` | `#1E4350` | Chart grid lines |
 | Soft bar | `#839DA5` | `#6C858E` | The current month's bar, halfway between ink and the panel |
 | Focus ring | `#118AB2` Cerulean | `#4CB3D6` | Focus rings, a lighter Cerulean in dark mode so it shows on every layer |
-| Primary | `#06D6A0` Sea Green, Midnight text | Same | Main buttons, current section |
+| Primary | `#06D6A0` Sea Green, Midnight text | Same | Main buttons, current section, initials button |
 | Sea Green text | `#047A5B` | `#51E2BC` | If Sea Green is ever needed as text |
 | Marigold text | `#866522` | `#FFD47D` | If Marigold is ever needed as text |
 | Raspberry text | `#D23E62` | `#F591A9` | Error messages beside a field. Light mode uses the Alert chip's shade |
@@ -31,7 +31,7 @@ Dark mode keeps the brand skill's page and Sea Mist ink, but not its black panel
 | Small chip, Alert | `#D23E62`, white text | Same | Late, Overdue and Lost chips, the connection message |
 | Late tint | `#FDECF1` | `#4B2436` | Late cards |
 | Veil | Midnight at 40% | Black at 50% | Behind dialogs |
-| Shadow | Midnight, 18% to 24% | Black, 40% to 50% | Dialogs, picker lists, chart tooltips, messages, the dragged card |
+| Shadow | Midnight, 18% to 24% | Black, 40% to 50% | Dialogs, picker lists, user menu, search results, chart tooltips, messages, the dragged card |
 
 Small text meets 4.5:1 in both modes, and anything that isn't text, such as the focus ring, meets 3:1:
 
@@ -42,7 +42,7 @@ Small text meets 4.5:1 in both modes, and anything that isn't text, such as the 
 | Ink and muted ink on the late tint | 10.61:1, 5.05:1 | 9.00:1, 5.83:1 |
 | Sea Green text on page, panel | 4.81:1, 5.33:1 | 10.08:1, 8.39:1 |
 | Marigold text on page, panel | 4.86:1, 5.39:1 | 11.65:1, 9.69:1 |
-| Raspberry text on raised, where the forms are | 4.56:1 | 5.08:1 |
+| Raspberry text on panel or raised, where the forms are | 4.56:1 | 6.15:1, 5.08:1 |
 | Midnight on Sea Green, Marigold, Coral | 6.40:1, 7.46:1, 5.13:1 | Same |
 | Text on the Won fill | 8.30:1 | 8.30:1 |
 | Focus ring on page, panel, raised | 3.58:1, 3.96:1, 3.96:1 | 6.79:1, 5.65:1, 4.66:1 |
@@ -92,6 +92,8 @@ The fonts are bundled through Fontsource, so nothing loads from outside the comp
 | Card value | JetBrains Mono | 19/26 | 500 |
 | Money, counts, dates in tables | JetBrains Mono | 13/20 | 400 |
 | Probability and date on cards | JetBrains Mono | 12/18 | 400 |
+| Search box, menu items, sign-in fields | Instrument Sans | 14/20 | 400 |
+| Initials | Instrument Sans | 13/18 | 600 |
 | Chart axis | JetBrains Mono | 12/16 | 400 |
 
 Numbers are always in JetBrains Mono, so columns of figures line up. Instrument Serif appears in one place only: the dashboard's summary line.
@@ -103,6 +105,7 @@ Numbers are always in JetBrains Mono, so columns of figures line up. Instrument 
 - There are no gradient fills, and no borders on one edge of a panel. There's no line across the top of the page.
 - Late cards are marked by the chip and tint, never a colored edge.
 - Pipeline columns are headed by a solid block in the stage color, never a colored bar or edge.
+- The user menu and search results sit on the raised surface with a 16px radius and a shadow, like dialogs and picker lists.
 - Labels are in sentence case, not capitals. No text runs joined with middle dots, and no arrows added to link text.
 
 ### Charts
@@ -118,7 +121,7 @@ Numbers are always in JetBrains Mono, so columns of figures line up. Instrument 
 
 ### Motion
 
-The revenue line and its fill draw in once on load. Cards slide apart while one is dragged, and settle into place when dropped. Dialogs fade in quickly. Nothing else moves, and all of it stops under reduced motion. Switching between light and dark mode is instant, with no fade.
+The revenue line and its fill draw in once on load. Cards slide apart while one is dragged, and settle into place when dropped. Dialogs fade in quickly. The user menu and search results appear instantly. Nothing else moves, and all of it stops under reduced motion. Switching between light and dark mode is instant, with no fade.
 
 ### Words
 
@@ -126,8 +129,13 @@ Plain business English, short labels, no exclamation marks.
 
 | Where | Text |
 |---|---|
-| Buttons | Add deal, Save deal, Delete deal, Log activity |
-| Mode button, for screen readers | Switch to dark mode. Switch to light mode. |
+| Buttons | Add deal, Save deal, Delete deal, Log activity, Sign in, Sign out |
+| Theme options | Light, Dark, System |
+| User menu, for screen readers | Account menu |
+| Search | Search organizations, contacts and deals. No matches. |
+| Sign-in fields and errors | Email, Password. Enter your email. Enter your password. Couldn't sign in. Check your email and password. |
+| Sign-in when Supabase can't be reached | Can't reach Supabase. Check your internet connection and try again. |
+| Added by | Added by, Last changed by. Sample data. Unknown. |
 | Messages | Deal saved. Deal deleted. |
 | Errors | Enter a name. Choose an organization. |
 | Empty table | No deals yet. Add the first one. |
@@ -148,7 +156,9 @@ Money always carries its currency, as in `$48,000`. Dates read `Oct 31, 2026`, a
 - **Mockup 3, Deal wall:** the style of the pipeline board.
 - **A top-down sales funnel** in place of Mockup 2's funnel bars, in the style common in sales CRMs.
 
-Organizations, Contacts, Deals and the record pages aren't in the mockup, and follow [Screens](../spec.md#index) with the same shell, colors and type. Mockups 1 to 3 stay in `docs/mockups/` as a record of the options, and aren't a reference. The figures in the mockups come from `docs/mockups/shared.js` and are examples. The app's sample data follows M1 to M6.
+Organizations, Contacts, Deals and the record pages aren't in the mockup, and follow [Screens](../spec.md#index) with the same shell, colors and type. Mockups 1 to 3 stay in `docs/mockups/` as a record of the options, and aren't a reference. The figures in the mockups come from `docs/mockups/shared.js` and are examples. The app's sample data follows M1 to M7.
+
+The sign-in screen, top-bar search and user menu also aren't in the mockup. They follow the screens in `accounts.md`, `search.md` and `app-shell.md`, with the same tokens, type and shapes.
 
 The mockups show light mode only. Dark mode follows the dark values in [Color tokens](#color-tokens), and `docs/changes/dark-mode/` holds screenshots of the dashboard and the pipeline in both modes, at 1440 by 900 with the sample data.
 

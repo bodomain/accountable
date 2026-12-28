@@ -10,12 +10,13 @@
 - **T8.** A late deal shows a Late chip beside its close date in the Deals table.
 - **T9.** Last activity is the date of the newest entry on that record's timeline.
 - **T10.** The dashboard's won figures link to Deals showing Won deals only. Deals has no stage filter of its own, so this view only shows after following those links, with a button to show every stage.
+- **T11.** Every row shows who added the record in an Added by column (U10).
 
 | Table | Columns | Default sort |
 |---|---|---|
-| Organizations | Name, Industry, Website, Contacts, Open deals, Open value, Last activity | Name |
-| Contacts | Name, Organization, Job title, Email, Phone, Status, Last activity | Name |
-| Deals | Name, Organization, Main contact, Stage, Value, Probability, Expected revenue, Close date | Close date, earliest first |
+| Organizations | Name, Industry, Website, Contacts, Open deals, Open value, Last activity, Added by | Name |
+| Contacts | Name, Organization, Job title, Email, Phone, Status, Last activity, Added by | Name |
+| Deals | Name, Organization, Main contact, Stage, Value, Probability, Expected revenue, Close date, Added by | Close date, earliest first |
 
 ## Adding and editing
 
@@ -41,6 +42,7 @@ So a contact can't be added before their organization exists, and a deal can't b
 - **F10.** A save or delete happens once, however quickly its button is pressed. If it fails, the dialog stays open with what was typed, and says so.
 - **F11.** A form that can't read the lists it needs closes and says so, rather than opening with an empty picker.
 - **F12.** The activity form's When box holds minutes. Leaving it untouched keeps the activity's exact time.
+- **F13.** No form has a field for who added or last changed a record; the backend sets both from the signed-in user (U9).
 
 ## Deleting
 
@@ -64,6 +66,7 @@ So a contact can't be added before their organization exists, and a deal can't b
 - **R3.** A deal's page shows its details, stage, value, probability, expected revenue, close date, organization and main contact, a Late chip if late, and its timeline.
 - **R4.** Each page has Edit and Delete. After a delete, the app returns to the section's table.
 - **R5.** The contacts and deals listed on these pages are short linked lists, not tables, so T1 doesn't apply to them.
+- **R6.** Every record page shows who added the record and who last changed it (U10).
 
 
 ### Tables
@@ -72,5 +75,5 @@ A page title with the Add button beside it, then the search box, then the table 
 
 ### Record pages
 
-Two columns of panels on the page background. The left, narrower one holds the details, plus the linked contacts and deals. The right one holds the timeline, as the main thing on the page, with Log activity at its top. Each timeline entry has a round colored icon showing its type.
+Two columns of panels on the page background. The left, narrower one holds the details, plus the linked contacts and deals. The right one holds the timeline, as the main thing on the page, with Log activity at its top. Each timeline entry has a round colored icon showing its type. Added by and Last changed by sit in the details in muted ink.
 

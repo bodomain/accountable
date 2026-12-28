@@ -13,6 +13,7 @@
 | Overdue follow-up | Not done, with a follow-up date before today |
 | Upcoming follow-up | Not done, with a follow-up date of today or later |
 | Blank link | A deal's organization or main contact, or a contact's organization, cleared by a delete. Shown as "None". |
+| Display name | The name shown for a person: the display name in their Supabase user metadata, or their email if there's no name. |
 
 | Stage | Usual probability |
 |---|---|
