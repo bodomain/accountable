@@ -4,8 +4,9 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 
 ## Where to find things
 
-Read `docs/spec.md` first. It describes the whole product as it stands today.
+Read `docs/spec.md` first. It summarizes the whole product as it stands today and indexes the detail in `docs/specs/`. Then read only the area files in `docs/specs/` that the current change touches.
 
+- `docs/specs/`: the spec detail, one file per product area
 - `docs/STANDARDS.md`: how code is written in this repo. Follow it in every change
 - `docs/TECH_STACK.md`: the stack
 - `docs/STATUS.md`: what's done so far
@@ -13,7 +14,7 @@ Read `docs/spec.md` first. It describes the whole product as it stands today.
 
 Each change has a folder, `docs/changes/<branch name>/`, holding its `intent.md` and `plan.md`. Read only the folder for the current branch. The others are records of past changes.
 
-Update `docs/STATUS.md` when you finish a piece of work. If the work adds or changes behavior, or adds or changes a product file or test that `docs/spec.md` describes, update `docs/spec.md` to match in the same change, so the spec still describes the whole product. A note in STATUS.md doesn't count.
+Update `docs/STATUS.md` when you finish a piece of work. If the work adds or changes behavior, or adds or changes a product file or test that the spec describes, update `docs/spec.md` and the area files in `docs/specs/` that the change affects in the same change, so the spec still describes the whole product. Add an area file if the change needs one. A note in STATUS.md doesn't count.
 
 The project owner makes the commits. Don't commit unless asked, and don't put commits in a plan. Commit steps in plans from earlier changes are historical records and don't apply.
 
