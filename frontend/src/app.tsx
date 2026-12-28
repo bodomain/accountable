@@ -9,6 +9,7 @@ import {
   CalendarDays,
   Moon,
   Plus,
+  Sun,
 } from "lucide-react";
 import {
   api,
@@ -66,6 +67,7 @@ function WorkspaceHeader({
 }) {
   const { section, id, kind } = route;
   const recordName = record?.name || (data ? "Record unavailable" : undefined);
+  const ThemeIcon = darkMode ? Sun : Moon;
   return (
     <header>
       <h1>
@@ -97,14 +99,9 @@ function WorkspaceHeader({
           Edit {singular[kind]}
         </button>
       )}
-      <button
-        className="theme-toggle"
-        type="button"
-        aria-pressed={darkMode}
-        onClick={toggleTheme}
-      >
-        <Moon aria-hidden="true" />
-        Dark mode
+      <button className="theme-toggle" type="button" onClick={toggleTheme}>
+        <ThemeIcon aria-hidden="true" />
+        {darkMode ? "Light mode" : "Dark mode"}
       </button>
     </header>
   );
@@ -189,10 +186,10 @@ export function App({ initialTheme = "light" }: { initialTheme?: Theme }) {
       <aside>
         <Link className="brand" to="/">
           <svg width="32" viewBox="0 0 36 36">
-            <rect width="36" height="36" rx="11" fill="#06D6A0" />
+            <rect width="36" height="36" rx="11" fill="var(--green)" />
             <path
               d="M8 26L17 9H20L28 26M13 21H25"
-              stroke="#073b4c"
+              stroke="var(--ink)"
               strokeWidth="4"
               fill="none"
             />
@@ -220,7 +217,7 @@ export function App({ initialTheme = "light" }: { initialTheme?: Theme }) {
           toggleTheme={toggleTheme}
         />
         {error && (
-          <p className="page-alert" role="alert">
+          <p role="alert">
             Unable to load records. <button onClick={refresh}>Retry</button>
           </p>
         )}
@@ -244,7 +241,11 @@ export function App({ initialTheme = "light" }: { initialTheme?: Theme }) {
             )}
           </Context.Provider>
         )}
-        {notice && <div role="status">{notice}</div>}
+        {notice && (
+          <div className="workspace-notice" role="status">
+            {notice}
+          </div>
+        )}
       </main>
     </>
   );

@@ -9,13 +9,13 @@ export const stages = [
   "Lost",
 ];
 export const probabilities = [10, 25, 50, 75, 100, 0];
-export const colors = [
-  "#06D6A0",
-  "#FFC145",
-  "#F78C6B",
-  "#118AB2",
-  "#06D6A0",
-  "#EF476F",
+export const stageColors = [
+  "var(--green)",
+  "var(--marigold)",
+  "var(--coral)",
+  "var(--stage-negotiation)",
+  "var(--green)",
+  "var(--raspberry)",
 ];
 export const statuses = ["Lead", "Qualified", "Customer"];
 export const resources = ["organizations", "contacts", "deals"] as const;

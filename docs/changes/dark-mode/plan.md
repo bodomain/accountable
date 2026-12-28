@@ -2,15 +2,16 @@
 
 ## Files that change
 
-| File                     | Planned change                                                                                                                                      |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `frontend/src/app.tsx`   | Add the toggle to the shared workspace header. Use one theme state across routes and expose the current mode through the toggle's accessible state. |
-| `frontend/src/main.tsx`  | Restore the saved choice and apply it to the document root before React renders the workspace.                                                      |
-| `frontend/src/style.css` | Define the shared light and dark color tokens and apply them to the shell, screens, controls and overlays.                                          |
-| `frontend/src/views.tsx` | Apply the tokens to the dashboard charts, pipeline distribution rings, funnel and board indicators.                                                 |
-| `frontend/src/model.ts`  | Move the stage color values into the shared tokens while preserving the existing stage-to-color mapping.                                            |
-| `e2e/crm.spec.ts`        | Add browser coverage for the default mode, the toggle across routes, and reload persistence in both directions.                                     |
-| `docs/STATUS.md`         | Record the implemented behavior and verification results once the checks pass.                                                                      |
+| File                     | Planned change                                                                                                                             |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `frontend/src/app.tsx`   | Add the theme button to the shared workspace header. Use one theme state across routes and name the button for the mode it will switch to. |
+| `frontend/index.html`    | Apply the saved choice to the document root before the stylesheet and React load.                                                          |
+| `frontend/src/main.tsx`  | Read the document theme and pass it to the workspace as its initial value.                                                                 |
+| `frontend/src/style.css` | Define the shared light and dark color tokens and apply them to the shell, screens, controls and overlays.                                 |
+| `frontend/src/views.tsx` | Apply the tokens to the dashboard charts, pipeline distribution rings, funnel and board indicators.                                        |
+| `frontend/src/model.ts`  | Move the stage color values into the shared tokens while preserving the existing stage-to-color mapping.                                   |
+| `e2e/crm.spec.ts`        | Add browser coverage for the default mode, the toggle across routes, and reload persistence in both directions.                            |
+| `docs/STATUS.md`         | Record the implemented behavior and verification results once the checks pass.                                                             |
 
 ## Order of work
 
@@ -18,9 +19,9 @@
 
    The 1280 × 800 light-mode baseline for the dashboard, pipeline and deal detail is saved locally in `.cache/dark-mode-baseline/`.
 
-2. **Theme the screens and controls.** Replace fixed UI colors with shared tokens while preserving their current light-mode values. Cover navigation, lists, detail pages, the pipeline board, forms, drawers, dialogs, validation, notices and focus states. Use the brand's dark page background, black panels and Sea Mist text. Compare light mode with the baseline.
-3. **Theme charts and board indicators.** Connect the Recharts series, axes, gridlines and tooltips, the shared distribution rings and legends, the funnel and board indicators to the same tokens. Check live theme switching and confirm that chart values, formatting and keyboard interactions still work.
-4. **Verify and record.** Complete route coverage in Playwright, review the screens in both modes, run `npm run check` from the repository root and record the results in `docs/STATUS.md`.
+2. **Theme the screens and controls.** **Done.** Replace fixed UI colors with shared tokens while preserving their current light-mode values. Cover navigation, lists, detail pages, the pipeline board, forms, drawers, dialogs, validation, notices and focus states. Use the brand's dark page background, slightly lighter panels and Sea Mist text. Compare light mode with the baseline.
+3. **Theme charts and board indicators.** **Done.** Connect the Recharts series, axes, gridlines and tooltips, the shared distribution rings and legends, the funnel and board indicators to the same tokens. Check live theme switching and confirm that chart values, formatting and keyboard interactions still work.
+4. **Verify and record.** **Done.** Complete route coverage in Playwright, review the screens in both modes, run `npm run check` from the repository root and record the results in `docs/STATUS.md`.
 
 ## Risks
 

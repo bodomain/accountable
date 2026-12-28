@@ -4,7 +4,13 @@ The local CRM implements [milestones 1–7 of the MVP plan](changes/mvp/plan.md)
 
 ## Dark mode
 
-The [theme toggle and reload persistence](changes/dark-mode/plan.md) are implemented. The toggle works during loading and workspace failures. Browser tests cover dark-mode contrast for workspace and Pipeline errors and the Pipeline's keyboard move controls.
+The [theme button and reload persistence](changes/dark-mode/plan.md) apply across the workspace, including navigation, record pages, the Pipeline, editors, dialogs and dashboard charts. The button names the mode it switches to and works during loading and workspace failures. Dark panels and cards are slightly lighter than the page background.
+
+Playwright checks cross-route switching, dark surfaces, chart labels and tooltips, and contrast for workspace and Pipeline errors and the Pipeline's keyboard move controls. These browser assertions run in `npm run check`.
+
+The original checks passed before review found the loading and contrast regressions. The full check now includes browser coverage for those cases.
+
+Verified both themes in Chrome at 1280 × 800. The light Dashboard, Pipeline and deal detail match the layout and palette of the saved baseline. Overdue and Today remain visible without scrolling. `npm run check` passed 12 frontend, 9 backend and 15 browser tests.
 
 ## Branch review · December 27, 2026
 

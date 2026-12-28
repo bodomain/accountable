@@ -27,13 +27,13 @@ import { DragDropContext, Draggable, Droppable } from "@hello-pangea/dnd";
 import {
   api,
   closed,
-  colors,
   column,
   date,
   group,
   money,
   preview,
   read,
+  stageColors,
   stages,
   totals,
   useCRM,
@@ -46,7 +46,7 @@ function Summary({ rows }: { rows: Row[] }) {
   const distribution = stages.slice(0, 4).map((s, i) => {
     const value = totals(column(rows, s)).value;
     const length = open.value ? (100 * value) / open.value : 0;
-    return { s, value, length, color: colors[i] };
+    return { s, value, length, color: stageColors[i] };
   });
   const slices = distribution.map((slice, index) => ({
     ...slice,
@@ -67,7 +67,7 @@ function Summary({ rows }: { rows: Row[] }) {
       <div className="distribution">
         <div className="ring">
           <svg viewBox="0 0 100 100" aria-label="Open pipeline by stage">
-            <circle cx="50" cy="50" r="44" stroke="#255467" />
+            <circle cx="50" cy="50" r="44" stroke="var(--ring-track)" />
             {slices.map(({ s, color, length, offset }) => (
               <Link
                 key={s}
@@ -127,18 +127,24 @@ function Trend({ revenue }: { revenue: boolean }) {
       >
         <ResponsiveContainer width="100%" height="100%">
           <Chart data={months} margin={{ top: 8, right: 14 }}>
-            <CartesianGrid vertical={false} strokeDasharray="2 4" />
+            <CartesianGrid
+              vertical={false}
+              stroke="var(--chart-grid)"
+              strokeDasharray="2 4"
+            />
             <XAxis
               dataKey="month"
               tickLine={false}
               axisLine={false}
               tickMargin={8}
+              tick={{ fill: "var(--chart-axis)" }}
             />
             <YAxis
               width={62}
               tickLine={false}
               axisLine={false}
               allowDecimals={false}
+              tick={{ fill: "var(--chart-axis)" }}
               tickFormatter={(v) =>
                 revenue
                   ? "$" + (v >= 100000 ? v / 100000 + "k" : v / 100)
@@ -146,27 +152,42 @@ function Trend({ revenue }: { revenue: boolean }) {
               }
             />
             <Tooltip
+              contentStyle={{
+                backgroundColor: "var(--chart-tooltip-background)",
+                borderColor: "var(--chart-tooltip-border)",
+                color: "var(--page-text)",
+              }}
+              itemStyle={{
+                color: revenue
+                  ? "var(--chart-revenue-label)"
+                  : "var(--chart-deals-label)",
+              }}
+              cursor={{
+                stroke: "var(--chart-cursor)",
+                fill: "var(--chart-cursor)",
+              }}
               formatter={(v) => [revenue ? money(Number(v)) : String(v), title]}
             />
             {revenue ? (
               <Area
                 dataKey="y"
-                stroke={colors[0]}
+                stroke={stageColors[0]}
                 strokeWidth={2.5}
-                fill={colors[0]}
+                fill={stageColors[0]}
                 fillOpacity={0.13}
                 dot={{
-                  fill: "white",
-                  stroke: "#073b4c",
+                  fill: "var(--panel-background)",
+                  stroke: "var(--chart-dot-border)",
                   strokeWidth: 1.5,
                   r: 3,
                 }}
+                activeDot={{ stroke: "var(--panel-background)" }}
                 isAnimationActive={false}
               />
             ) : (
               <Bar
                 dataKey="y"
-                fill={colors[1]}
+                fill={stageColors[1]}
                 maxBarSize={18}
                 radius={[4, 4, 0, 0]}
                 isAnimationActive={false}
@@ -234,7 +255,7 @@ export function Dashboard() {
               <div>
                 <div
                   style={{
-                    background: colors[i],
+                    background: stageColors[i],
                     width:
                       (100 * funnel[s]) /
                         Math.max(1, ...Object.values(funnel)) +
@@ -324,7 +345,7 @@ export function Board() {
     <>
       <Summary rows={rows} />
       {failed && (
-        <p className="page-alert" role="alert">
+        <p role="alert">
           Move failed. Previous order restored.{" "}
           <button onClick={() => move(failed, true)}>Retry</button>{" "}
           <button onClick={() => setFailed(undefined)}>Dismiss</button>
@@ -390,7 +411,7 @@ export function Board() {
               <div key={stage} id={stage} className="lane">
                 <div className="lanehead">
                   <h3>
-                    <i style={{ background: colors[i] }} />
+                    <i style={{ background: stageColors[i] }} />
                     {stage}
                     <em>{cards.length}</em>
                     {closed(stage) && (
@@ -466,7 +487,7 @@ export function Board() {
                                   <div
                                     style={{
                                       width: r.probability + "%",
-                                      background: colors[i],
+                                      background: stageColors[i],
                                     }}
                                   />
                                 </div>

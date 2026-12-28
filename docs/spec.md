@@ -16,7 +16,7 @@ The product uses a desktop layout with light and dark modes, English and US doll
 
 A persistent left navigation rail links to Dashboard, Organizations, Contacts, Deals and Pipeline. Show the selected section by name and icon with a filled background. Put the page title and primary action above the content. Browser Back restores the previous list, search, filters, sort and page. Record names link to detail pages.
 
-A keyboard-accessible toggle switches between light and dark mode on every page, including record details. Keep it available while the workspace loads and if loading fails. Place it after the page action when one is available. The page background and base text follow the selected mode. Screen, control, overlay and chart colors are covered by later phases of the [dark mode plan](changes/dark-mode/plan.md). The browser restores the saved choice before the workspace renders. A missing or invalid choice or unavailable browser storage defaults to light. The device's appearance setting has no effect on the app's mode. Preserve the existing light appearance apart from the toggle.
+A keyboard-accessible button switches between light and dark mode on every page, including record details. Label it “Dark mode” when the current mode is light and “Light mode” when the current mode is dark. Keep it available while the workspace loads and if loading fails. Place it after the page action when one is available. The navigation, screens, controls, overlays and charts follow the selected mode. The browser restores the saved choice before the workspace renders. A missing or invalid choice or unavailable browser storage defaults to light. The device's appearance setting has no effect on the app's mode. Preserve the existing light layout and palette.
 
 At 1280 × 800 the first dashboard viewport must show overdue and today's work without scrolling. Keep the page width stable. Allow horizontal scrolling inside the board and wide tables. Use a 24 px page inset, 16 px panel gaps and 16 px corner radii. Use whitespace and surface color to separate panels. Avoid panel outlines, colored edge strips, top rules and gradients.
 
@@ -24,16 +24,16 @@ At 1280 × 800 the first dashboard viewport must show overdue and today's work w
 
 Bundle fonts locally for offline use. Use Instrument Sans for headings and body, JetBrains Mono for numbers, identifiers and code, and Instrument Serif only for occasional editorial accents. Use 28 px page headings, 18 px section headings and 14–16 px body text. Right-align monetary columns and use tabular figures.
 
-| Role               | Fill                                                       | Foreground         |
-| ------------------ | ---------------------------------------------------------- | ------------------ |
-| Light surfaces     | Mist gray `#F0F4F5` page, white `#FFFFFF` panels and cards | Midnight `#073B4C` |
-| Dark surfaces      | `#04232E` page, black `#000000` panels and cards           | Sea Mist `#CDD8DB` |
-| Primary action     | Sea Green `#06D6A0`                                        | Midnight           |
-| Secondary emphasis | Marigold `#FFC145`                                         | Midnight           |
-| Third series       | Coral `#F78C6B`                                            | Midnight           |
-| Information        | Cerulean `#118AB2`                                         | White              |
-| Alert              | Raspberry `#EF476F`                                        | White              |
-| Dark navigation    | Midnight                                                   | Sea Mist `#CDD8DB` |
+| Role               | Fill                                                        | Foreground         |
+| ------------------ | ----------------------------------------------------------- | ------------------ |
+| Light surfaces     | Mist gray `#F0F4F5` page, white `#FFFFFF` panels and cards  | Midnight `#073B4C` |
+| Dark surfaces      | `#04232E` page, slightly lighter `#102F39` panels and cards | Sea Mist `#CDD8DB` |
+| Primary action     | Sea Green `#06D6A0`                                         | Midnight           |
+| Secondary emphasis | Marigold `#FFC145`                                          | Midnight           |
+| Third series       | Coral `#F78C6B`                                             | Midnight           |
+| Information        | Cerulean `#118AB2`                                          | White              |
+| Alert              | Raspberry `#EF476F`                                         | White              |
+| Dark navigation    | Midnight                                                    | Sea Mist `#CDD8DB` |
 
 Define theme colors in one shared set of tokens and use those tokens throughout the interface and charts. Use Midnight for small labels on white and Sea Mist for small labels on dark surfaces. Where Sea Green or Marigold is used as text, use a darker shade on light surfaces and a lighter shade on dark surfaces. Pair alerts with a symbol and readable text, such as a white clock on Raspberry beside an “Overdue” label in the current mode's text color. Give keyboard focus a visible ring in both modes.
 

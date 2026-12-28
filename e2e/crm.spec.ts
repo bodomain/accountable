@@ -13,6 +13,8 @@ test.beforeEach(({ page }) => {
 test.afterEach(() => expect(errors).toEqual([]));
 const button = (p: Page, name: string) =>
   p.getByRole("button", { name, exact: true });
+const themeButton = (p: Page) =>
+  p.getByRole("button", { name: /^(Dark|Light) mode$/ });
 async function save(p: Page) {
   await button(p, "Save").click();
   await expect(p.getByRole("dialog")).toHaveCount(0);
@@ -28,8 +30,15 @@ function luminance(color: string) {
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 }
 
-async function expectReadable(text: Locator, surface = text) {
-  const foreground = await text.evaluate((el) => getComputedStyle(el).color);
+async function expectReadable(
+  text: Locator,
+  surface = text,
+  property: "color" | "fill" = "color",
+) {
+  const foreground = await text.evaluate(
+    (el, property) => getComputedStyle(el)[property],
+    property,
+  );
   const background = await surface.evaluate(
     (el) => getComputedStyle(el).backgroundColor,
   );
@@ -45,10 +54,10 @@ test("dark mode defaults to light and restores both choices after reload", async
 }) => {
   await p.emulateMedia({ colorScheme: "dark" });
   await p.goto("/");
-  const toggle = button(p, "Dark mode");
+  const toggle = themeButton(p);
   const root = p.locator("html");
   const title = p.getByRole("heading", { name: "Dashboard" });
-  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await expect(toggle).toHaveAccessibleName("Dark mode");
   await expect(root).toHaveCSS("background-color", "rgb(240, 244, 245)");
   await expect(title).toHaveCSS("color", "rgb(7, 59, 76)");
 
@@ -56,19 +65,20 @@ test("dark mode defaults to light and restores both choices after reload", async
   await p.keyboard.press("Tab");
   await expect(toggle).toBeFocused();
   await p.keyboard.press("Space");
-  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await expect(toggle).toHaveAccessibleName("Light mode");
+  await expect(toggle).toBeFocused();
   await expect(root).toHaveCSS("background-color", "rgb(4, 35, 46)");
   await expect(title).toHaveCSS("color", "rgb(205, 216, 219)");
 
   await p.reload();
-  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await expect(toggle).toHaveAccessibleName("Light mode");
   await expect(root).toHaveCSS("background-color", "rgb(4, 35, 46)");
 
   await toggle.press("Enter");
-  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await expect(toggle).toHaveAccessibleName("Dark mode");
   await expect(root).toHaveCSS("background-color", "rgb(240, 244, 245)");
   await p.reload();
-  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await expect(toggle).toHaveAccessibleName("Dark mode");
   await expect(root).toHaveCSS("background-color", "rgb(240, 244, 245)");
 });
 
@@ -77,7 +87,7 @@ test("an invalid saved theme falls back to light", async ({ page: p }) => {
     localStorage.setItem("accountable-theme", "sepia"),
   );
   await p.goto("/");
-  await expect(button(p, "Dark mode")).toHaveAttribute("aria-pressed", "false");
+  await expect(button(p, "Dark mode")).toHaveAccessibleName("Dark mode");
   await expect(p.locator("html")).toHaveCSS(
     "background-color",
     "rgb(240, 244, 245)",
@@ -95,16 +105,106 @@ test("dark mode can switch when browser storage is unavailable", async ({
     });
   });
   await p.goto("/");
-  const toggle = button(p, "Dark mode");
-  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  const toggle = themeButton(p);
+  await expect(toggle).toHaveAccessibleName("Dark mode");
   await toggle.click();
-  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await expect(toggle).toHaveAccessibleName("Light mode");
   await expect(p.locator("html")).toHaveCSS(
     "background-color",
     "rgb(4, 35, 46)",
   );
   await p.reload();
-  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await expect(toggle).toHaveAccessibleName("Dark mode");
+});
+
+test("the theme applies across routes, record details and editors", async ({
+  page: p,
+}) => {
+  await p.goto("/");
+  const toggle = themeButton(p);
+  await toggle.click();
+  const panels = p.locator("main section");
+  const darkPanel = "rgb(16, 47, 57)";
+  const lightPanel = "rgb(255, 255, 255)";
+  await expect(panels.first()).toHaveCSS("background-color", darkPanel);
+  const rail = p.locator("aside");
+  await expect(rail).toHaveCSS("background-color", "rgb(7, 59, 76)");
+
+  for (const [section, path] of [
+    ["Organizations", "organizations"],
+    ["Contacts", "contacts"],
+    ["Deals", "deals"],
+  ]) {
+    await rail.getByRole("link", { name: section, exact: true }).click();
+    await expect(toggle).toHaveAccessibleName("Light mode");
+    await expect(panels.first()).toHaveCSS("background-color", darkPanel);
+    await p.locator(`tbody a[href^="/${path}/"]`).first().click();
+    await expect(toggle).toHaveAccessibleName("Light mode");
+    await expect(panels.first()).toHaveCSS("background-color", darkPanel);
+  }
+
+  await button(p, "Edit deal").click();
+  const drawer = p.getByRole("dialog");
+  await expect(drawer).toHaveCSS("background-color", darkPanel);
+  await expectReadable(drawer.getByLabel("Name"));
+  await p.keyboard.press("Escape");
+  await expect(drawer).toBeHidden();
+
+  await toggle.press("Enter");
+  await rail.getByRole("link", { name: "Pipeline", exact: true }).click();
+  await expect(toggle).toHaveAccessibleName("Dark mode");
+  const card = p.locator(".card").first();
+  await expect(card).toHaveCSS("background-color", lightPanel);
+  await toggle.click();
+  await expect(card).toHaveCSS("background-color", darkPanel);
+  await expectReadable(card);
+});
+
+test("dashboard charts stay readable and keep their values in both themes", async ({
+  page: p,
+}) => {
+  await p.goto("/");
+  const toggle = themeButton(p);
+  const panel = p.locator("section").filter({
+    has: p.getByRole("heading", { name: "Revenue won" }),
+  });
+  const chart = panel.getByRole("group");
+  await expect(chart).toHaveAttribute("aria-label", /\$[\d,.]+/);
+  const values = await chart.getAttribute("aria-label");
+  const tooltip = panel.locator(".recharts-default-tooltip");
+
+  for (const dark of [false, true]) {
+    await expect(toggle).toHaveAccessibleName(
+      dark ? "Light mode" : "Dark mode",
+    );
+    await expect(chart).toHaveAttribute("aria-label", values!);
+    await expectReadable(
+      chart.locator(".recharts-cartesian-axis-tick-value").first(),
+      panel,
+      "fill",
+    );
+    await chart.getByRole("application").hover();
+    await expect(tooltip).toBeVisible();
+    await expect
+      .poll(() =>
+        tooltip.evaluate((element) => {
+          const panel = element.closest("section")!.getBoundingClientRect();
+          const tooltip = element.getBoundingClientRect();
+          return tooltip.top >= panel.top && tooltip.top < panel.bottom;
+        }),
+      )
+      .toBe(true);
+    await expect(tooltip).toContainText(/Revenue won\s*:\s*\$[\d,.]+/);
+    await expectReadable(tooltip.locator(".recharts-tooltip-item"), tooltip);
+    if (!dark) await toggle.click();
+  }
+
+  const plot = chart.getByRole("application");
+  await p.mouse.move(0, 0);
+  await expect(tooltip).toBeHidden();
+  await plot.focus();
+  await p.keyboard.press("ArrowRight");
+  await expect(tooltip).toBeVisible();
 });
 
 test("dashboard, offline fonts and follow-up history", async ({ page: p }) => {
@@ -318,9 +418,9 @@ test("loading, unavailable service and empty collection", async ({
   await p.route("**/api/organizations", (route) => route.abort(), { times: 1 });
   await p.goto("/organizations");
   await expect(button(p, "Retry")).toBeVisible();
-  const toggle = button(p, "Dark mode");
+  const toggle = themeButton(p);
   await toggle.press("Enter");
-  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await expect(toggle).toHaveAccessibleName("Light mode");
   await expectReadable(p.getByRole("alert"), p.locator("html"));
   await expectReadable(button(p, "Retry"));
   await p.route(
@@ -334,7 +434,7 @@ test("loading, unavailable service and empty collection", async ({
   );
   await button(p, "Retry").click();
   await expect(button(p, "Create organization")).toBeVisible();
-  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await expect(toggle).toHaveAccessibleName("Light mode");
 });
 
 test("dashboard ring opens the selected stage", async ({ page: p }) => {

@@ -14,27 +14,83 @@
   background: var(--page-background);
   --ink: #073b4c;
   --green: #06d6a0;
+  --marigold: #ffc145;
+  --coral: #f78c6b;
+  --cerulean: #118ab2;
+  --raspberry: #ef476f;
   --mist: #f0f4f5;
+  --white: #fff;
+  --pale-green: #c9f6ec;
   --page-text: var(--ink);
   --page-background: var(--mist);
   --page-link: #49707b;
+  --panel-background: var(--white);
+  --rail-background: var(--panel-background);
+  --control-background: var(--mist);
+  --control-hover: var(--pale-green);
+  --placeholder-text: #757575;
+  --muted-text: #476773;
+  --check-border: #77989f;
+  --focus-ring: var(--cerulean);
   --alert-text: #a51639;
-  --page-alert-text: var(--alert-text);
+  --danger-background: var(--raspberry);
+  --danger-hover: var(--control-hover);
+  --summary-background: var(--ink);
+  --summary-text: var(--white);
+  --summary-accent: var(--green);
+  --lane-background: #dee9eb;
+  --drop-background: #b4eee3;
+  --table-stripe: #f6fafb;
+  --activity-green: var(--pale-green);
+  --activity-yellow: #fff0c8;
+  --activity-coral: #ffd8cc;
+  --dialog-backdrop: #04232e55;
+  --stage-negotiation: var(--cerulean);
+  --ring-track: #255467;
+  --chart-axis: #666;
+  --chart-grid: #ccc;
+  --chart-cursor: var(--chart-grid);
+  --chart-dot-border: var(--ink);
+  --chart-tooltip-background: var(--panel-background);
+  --chart-tooltip-border: var(--chart-grid);
+  --chart-revenue-label: #087757;
+  --chart-deals-label: #805300;
 }
 :root[data-theme="dark"] {
+  color-scheme: dark;
   --page-text: #cdd8db;
   --page-background: #04232e;
-  --page-link: var(--page-text);
-  --page-alert-text: #ff829e;
-}
-aside,
-section,
-.lane,
-.move,
-dialog,
-.primary,
-.theme-toggle {
-  color: var(--ink);
+  --page-link: #a8c0c6;
+  --panel-background: #102f39;
+  --rail-background: var(--ink);
+  --control-background: #1b3d48;
+  --control-hover: #254a55;
+  --light-mode-button-background: #17483e;
+  --placeholder-text: var(--page-link);
+  --muted-text: var(--page-link);
+  --check-border: #849fa6;
+  --focus-ring: #64cce5;
+  --alert-text: #ff829e;
+  --danger-background: #a51639;
+  --danger-hover: #c4244b;
+  --summary-background: var(--panel-background);
+  --summary-text: var(--page-text);
+  --summary-accent: #38e8b8;
+  --lane-background: #0b2833;
+  --drop-background: #19493e;
+  --table-stripe: #163640;
+  --activity-green: #164139;
+  --activity-yellow: #473619;
+  --activity-coral: #472b28;
+  --dialog-backdrop: #0009;
+  --stage-negotiation: #35aacd;
+  --ring-track: #2b5361;
+  --chart-axis: var(--page-text);
+  --chart-grid: #41616c;
+  --chart-dot-border: var(--green);
+  --chart-tooltip-background: var(--control-background);
+  --chart-revenue-label: var(--summary-accent);
+  --chart-deals-label: var(--marigold);
 }
 * {
   box-sizing: border-box;
@@ -59,7 +115,10 @@ select {
   border: 0;
   border-radius: 9px;
   padding: 10px 12px;
-  background: var(--mist);
+  background: var(--control-background);
+}
+::placeholder {
+  color: var(--placeholder-text);
 }
 button,
 small,
@@ -83,7 +142,10 @@ button {
   white-space: nowrap;
 }
 button:hover {
-  background: #c9f6ec;
+  background: var(--control-hover);
+}
+:root[data-theme="dark"] .theme-toggle:not(:hover) {
+  background: var(--light-mode-button-background);
 }
 button:disabled {
   opacity: 0.52;
@@ -92,13 +154,14 @@ button:disabled {
 .primary,
 .primary:hover {
   background: var(--green);
+  color: var(--ink);
   padding: 11px 16px;
 }
 .primary:hover {
   filter: brightness(0.94);
 }
 :focus-visible {
-  outline: 3px solid #118ab2;
+  outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
 }
 svg {
@@ -110,7 +173,7 @@ aside {
   position: fixed;
   inset: 0 auto 0 0;
   width: 90px;
-  background: white;
+  background: var(--rail-background);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -134,6 +197,7 @@ aside svg {
 aside a:hover,
 aside .active {
   background: var(--green);
+  color: var(--ink);
   text-decoration: none;
 }
 aside .brand {
@@ -146,7 +210,7 @@ aside .brand {
 .avatar {
   margin-top: auto;
   border-radius: 50%;
-  background: #c9f6ec;
+  background: var(--activity-green);
   padding: 7px;
   font: 12px Jet;
 }
@@ -199,7 +263,7 @@ b {
   font-weight: 600;
 }
 em {
-  background: var(--mist);
+  background: var(--control-background);
   padding: 2px 5px;
   border-radius: 6px;
 }
@@ -209,7 +273,7 @@ em {
 }
 section {
   padding: 18px;
-  background: white;
+  background: var(--panel-background);
   border-radius: 16px;
   min-width: 0;
 }
@@ -274,8 +338,8 @@ section {
 .check {
   display: inline-flex;
   padding: 1px;
-  background: white;
-  border: 1px solid #77989f;
+  background: var(--panel-background);
+  border: 1px solid var(--check-border);
   border-radius: 5px;
   vertical-align: middle;
 }
@@ -286,20 +350,26 @@ section {
 }
 .check:hover svg,
 .check[title="Reopen"] svg {
-  color: var(--ink);
+  color: var(--page-text);
 }
-.alert,
+.alert {
+  background: var(--raspberry);
+  color: var(--white);
+}
 .danger {
-  background: #ef476f;
-  color: white;
+  background: var(--danger-background);
+  color: var(--white);
+}
+.danger:hover {
+  background: var(--danger-hover);
 }
 .alert {
   padding: 2px;
   border-radius: 5px;
 }
 .summary {
-  background: var(--ink);
-  color: white;
+  background: var(--summary-background);
+  color: var(--summary-text);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -322,7 +392,7 @@ section {
   margin-top: 4px;
 }
 .metrics div:first-child b {
-  color: var(--green);
+  color: var(--summary-accent);
 }
 .distribution {
   gap: 16px;
@@ -404,16 +474,16 @@ i {
 }
 .recent svg {
   padding: 6px;
-  background: #c9f6ec;
+  background: var(--activity-green);
   width: 29px;
   height: 29px;
   border-radius: 50%;
 }
 .recent .task:nth-child(3n + 2) svg {
-  background: #fff0c8;
+  background: var(--activity-yellow);
 }
 .recent .task:nth-child(3n) svg {
-  background: #ffd8cc;
+  background: var(--activity-coral);
 }
 .board,
 .scroll {
@@ -427,7 +497,7 @@ i {
   align-items: start;
 }
 .lane {
-  background: #dee9eb;
+  background: var(--lane-background);
   border-radius: 16px;
   padding: 8px;
 }
@@ -440,7 +510,7 @@ i {
 }
 .lanehead button,
 .card button {
-  background: white;
+  background: var(--panel-background);
   padding: 3px;
   border-radius: 7px;
 }
@@ -455,11 +525,11 @@ i {
   display: flow-root;
 }
 .drop.active {
-  background: #b4eee3;
+  background: var(--drop-background);
   border-radius: 12px;
 }
 .card {
-  background: white;
+  background: var(--panel-background);
   border-radius: 13px;
   padding: 12px;
   overflow-wrap: anywhere;
@@ -486,7 +556,7 @@ i {
   font-size: 10px;
 }
 .track {
-  background: var(--mist);
+  background: var(--control-background);
   margin: 7px 0 9px;
 }
 .track,
@@ -496,7 +566,7 @@ i {
 }
 .move {
   padding: 10px;
-  background: white;
+  background: var(--panel-background);
   margin-top: 10px;
 }
 table {
@@ -512,7 +582,7 @@ td {
 }
 tr:nth-child(even),
 thead {
-  background: #f6fafb;
+  background: var(--table-stripe);
 }
 th button,
 td button,
@@ -545,7 +615,7 @@ dl {
   margin: 24px 0;
 }
 dt {
-  color: #476773;
+  color: var(--muted-text);
 }
 dd {
   margin: 0;
@@ -560,6 +630,8 @@ article .row {
   margin-bottom: 6px;
 }
 dialog {
+  color: var(--page-text);
+  background: var(--panel-background);
   border: none;
   border-radius: 16px;
   width: 420px;
@@ -569,7 +641,7 @@ dialog > div {
   padding: 24px;
 }
 dialog::backdrop {
-  background: #04232e55;
+  background: var(--dialog-backdrop);
 }
 .drawer {
   margin: 0 0 0 auto;
@@ -597,18 +669,12 @@ textarea {
 [role="alert"] {
   color: var(--alert-text);
 }
-.page-alert {
-  color: var(--page-alert-text);
-}
-.page-alert button {
-  color: var(--alert-text);
-}
-[role="status"] {
+.workspace-notice {
   position: fixed;
   bottom: 24px;
   right: 24px;
   background: var(--ink);
-  color: white;
+  color: var(--summary-text);
   padding: 14px 24px;
   border-radius: 12px;
 }
