@@ -12,7 +12,7 @@ import {
   getCoreRowModel,
   getPaginationRowModel,
   getSortedRowModel,
-  useReactTable,
+  createTable,
 } from "@tanstack/react-table";
 import {
   api,
@@ -157,8 +157,10 @@ export function Records({ kind }: { kind: List }) {
   function update(changes: Record<string, string>) {
     const next = new URLSearchParams(p);
     next.delete("page");
-    for (const [k, v] of Object.entries(changes))
-      v ? next.set(k, v) : next.delete(k);
+    for (const [k, v] of Object.entries(changes)) {
+      if (v) next.set(k, v);
+      else next.delete(k);
+    }
     set(next, { replace: true });
   }
   const filtered = data[kind].filter(
@@ -172,7 +174,9 @@ export function Records({ kind }: { kind: List }) {
   );
   const pages = Math.max(1, Math.ceil(filtered.length / size)),
     page = Math.min(pages, Math.max(1, Number(p.get("page")) || 1));
-  const table = useReactTable<Row>({
+  const table = createTable<Row>({
+    onStateChange: () => {},
+    renderFallbackValue: null,
     data: filtered,
     columns: [...keys, "id"].map((k) => ({
       id: k,

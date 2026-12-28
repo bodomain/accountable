@@ -1,0 +1,15 @@
+pre-commit:
+  piped: true
+  jobs:
+    - name: prettier
+      glob:
+        - "*.{js,jsx,mjs,cjs,ts,tsx,mts,cts,json,jsonc,css,scss,less,html,md,mdx,yml,yaml,graphql}"
+        - "**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts,json,jsonc,css,scss,less,html,md,mdx,yml,yaml,graphql}"
+      run: npm exec -- prettier --write -- {staged_files}
+      stage_fixed: true
+    - name: ruff-format
+      glob: ["*.py", "**/*.py"]
+      run: uv run --locked ruff format -- {staged_files}
+      stage_fixed: true
+    - name: lint-types-and-secrets
+      run: npm run check:pre-commit

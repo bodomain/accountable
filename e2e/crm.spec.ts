@@ -49,7 +49,7 @@ test("list navigation, filters and drawers", async ({ page: p }) => {
   await p.locator("th button").first().click();
   await button(p, "Add contact").click();
   await p.getByLabel("Name").fill("New person");
-  await p.keyboard.press("Escape");
+  await p.mouse.click(10, 10);
   await button(p, "Keep editing").click();
   await p.keyboard.press("Escape");
   await button(p, "Discard changes").click();

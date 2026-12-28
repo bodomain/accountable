@@ -43,14 +43,17 @@ import { source, Completion, CloseDate } from "./records";
 
 function Summary({ rows }: { rows: Row[] }) {
   const open = totals(rows.filter((r) => !closed(r.stage)));
-  let start = 0;
-  const slices = stages.slice(0, 4).map((s, i) => {
+  const distribution = stages.slice(0, 4).map((s, i) => {
     const value = totals(column(rows, s)).value;
-    const offset = start,
-      length = open.value ? (100 * value) / open.value : 0;
-    start += length;
-    return { s, value, offset, length, color: colors[i] };
+    const length = open.value ? (100 * value) / open.value : 0;
+    return { s, value, length, color: colors[i] };
   });
+  const slices = distribution.map((slice, index) => ({
+    ...slice,
+    offset: distribution
+      .slice(0, index)
+      .reduce((sum, item) => sum + item.length, 0),
+  }));
   return (
     <section className="summary">
       <div className="metrics">
@@ -291,10 +294,11 @@ export function Board() {
         .getElementById(hash.slice(1))
         ?.scrollIntoView({ inline: "center", block: "nearest" });
   }, [hash]);
+  const movingId = moving?.id;
   useEffect(() => {
-    if (moving)
+    if (movingId !== undefined)
       document.querySelector<HTMLSelectElement>(".move select")?.focus();
-  }, [moving?.id]);
+  }, [movingId]);
   const rows = draft || data.deals;
   async function move(target: Target, retry = false) {
     const { stage, index, id } = target;

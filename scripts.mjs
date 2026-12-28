@@ -11,12 +11,29 @@ if (mode === "test") {
   const dir = mkdtempSync(join(tmpdir(), "accountable-"));
   process.env.ACCOUNTABLE_TEST = "1";
   process.env.TEST_DATABASE = join(dir, "browser.test.sqlite3");
+  process.env.COVERAGE_FILE = join(dir, ".coverage");
   try {
-    for (const [command, ...args] of [
-      [process.execPath, "node_modules/vitest/vitest.mjs", "run", "frontend"],
-      ["uv", "run", "pytest"],
-      [process.execPath, "node_modules/@playwright/test/cli.js", "test"],
-    ]) {
+    const suites = [
+      [
+        process.execPath,
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--root",
+        "frontend",
+        "--coverage",
+        "--coverage.reportsDirectory",
+        join(dir, "frontend-coverage"),
+      ],
+      ["uv", "run", "--locked", "pytest", "--cov"],
+    ];
+    if (!process.argv.includes("--unit")) {
+      suites.push([
+        process.execPath,
+        "node_modules/@playwright/test/cli.js",
+        "test",
+      ]);
+    }
+    for (const [command, ...args] of suites) {
       if (spawnSync(command, args, { stdio: "inherit" }).status !== 0)
         process.exitCode = 1;
     }

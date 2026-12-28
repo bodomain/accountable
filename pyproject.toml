@@ -5,7 +5,28 @@ requires-python = "==3.12.*"
 dependencies = ["fastapi", "uvicorn", "sqlalchemy>=2,<3"]
 
 [dependency-groups]
-dev = ["pytest", "httpx", "ruff"]
+dev = [
+    "pytest",
+    "httpx",
+    "ruff",
+    "ty>=1.5.0",
+    "pytest-cov>=7.1.0",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["backend"]
+
+[tool.ruff.lint]
+extend-select = ["C901"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 15
+
+[tool.coverage.run]
+branch = true
+source = ["backend"]
+omit = ["backend/test_*.py"]
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true

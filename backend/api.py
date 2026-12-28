@@ -168,6 +168,38 @@ def table(resource):
     return tables[resource]
 
 
+def record_history(c, resource, id):
+    get(c, table(resource), id)
+    if resource == "deals":
+        return timeline(
+            rows(c, activity, activity.c.deal_id == id),
+            rows(c, event, event.c.deal_id == id),
+        )
+    if resource != "contacts":
+        raise HTTPException(404)
+    return timeline(
+        rows(
+            c,
+            activity,
+            (activity.c.contact_id == id) | (activity.c.logged_contact_id == id),
+        ),
+        [],
+    )
+
+
+def delete_record(c, t, id, confirmed, revision):
+    info = impact(c, t, id)
+    if info.get("blocked") or not confirmed:
+        conflict(info["message"], **info.get("counts", {}))
+    if revision != info["revision"]:
+        conflict(
+            "Records changed. Review the updated impact before deleting.",
+            **info["counts"],
+        )
+    c.execute(t.delete().where(t.c.id == id))
+    return {"deleted": id}
+
+
 class Move(BaseModel):
     stage: str
     index: int
@@ -210,23 +242,7 @@ def create_app(database=None):
     @app.get("/api/{resource}/{id}/timeline")
     def history(resource: str, id: int):
         with db() as c:
-            get(c, table(resource), id)
-            if resource == "deals":
-                return timeline(
-                    rows(c, activity, activity.c.deal_id == id),
-                    rows(c, event, event.c.deal_id == id),
-                )
-            if resource != "contacts":
-                raise HTTPException(404)
-            return timeline(
-                rows(
-                    c,
-                    activity,
-                    (activity.c.contact_id == id)
-                    | (activity.c.logged_contact_id == id),
-                ),
-                [],
-            )
+            return record_history(c, resource, id)
 
     @app.get("/api/{resource}/{id}/impact")
     def preview(resource: str, id: int):
@@ -236,17 +252,7 @@ def create_app(database=None):
     @app.delete("/api/{resource}/{id}")
     def delete(resource: str, id: int, confirmed: bool = False, revision: str = ""):
         with lock, db() as c:
-            t = table(resource)
-            info = impact(c, t, id)
-            if info.get("blocked") or not confirmed:
-                conflict(info["message"], **info.get("counts", {}))
-            if revision != info["revision"]:
-                conflict(
-                    "Records changed. Review the updated impact before deleting.",
-                    **info["counts"],
-                )
-            c.execute(t.delete().where(t.c.id == id))
-            return {"deleted": id}
+            return delete_record(c, table(resource), id, confirmed, revision)
 
     @app.post("/api/{resource}")
     def add(resource: str, data: dict, confirmed: bool = False):

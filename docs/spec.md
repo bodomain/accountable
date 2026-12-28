@@ -22,15 +22,15 @@ Use light mode for laptop and desktop. At 1280 × 800 the first dashboard viewpo
 
 Bundle fonts locally for offline use. Use Instrument Sans for headings and body, JetBrains Mono for numbers, identifiers and code, and Instrument Serif only for occasional editorial accents. Use 28 px page headings, 18 px section headings and 14–16 px body text. Right-align monetary columns and use tabular figures.
 
-| Role | Fill | Foreground |
-| --- | --- | --- |
-| Page and panels | Mist gray `#F0F4F5` and white `#FFFFFF` | Midnight `#073B4C` |
-| Primary action | Sea Green `#06D6A0` | Midnight |
-| Secondary emphasis | Marigold `#FFC145` | Midnight |
-| Third series | Coral `#F78C6B` | Midnight |
-| Information | Cerulean `#118AB2` | White |
-| Alert | Raspberry `#EF476F` | White |
-| Dark navigation | Midnight | Sea Mist `#CDD8DB` |
+| Role               | Fill                                    | Foreground         |
+| ------------------ | --------------------------------------- | ------------------ |
+| Page and panels    | Mist gray `#F0F4F5` and white `#FFFFFF` | Midnight `#073B4C` |
+| Primary action     | Sea Green `#06D6A0`                     | Midnight           |
+| Secondary emphasis | Marigold `#FFC145`                      | Midnight           |
+| Third series       | Coral `#F78C6B`                         | Midnight           |
+| Information        | Cerulean `#118AB2`                      | White              |
+| Alert              | Raspberry `#EF476F`                     | White              |
+| Dark navigation    | Midnight                                | Sea Mist `#CDD8DB` |
 
 For adjacent series use Sea Green, Marigold, Coral, Cerulean, then Raspberry. Use Midnight for small labels on white. Pair alerts with a symbol and readable text, for example a white clock on Raspberry beside a Midnight “Overdue” label. Give keyboard focus a visible ring. Provide text equivalents for charts and a keyboard alternative to dragging.
 
@@ -50,15 +50,15 @@ Use the [Focus dashboard](mockups/focus-dashboard.html) as the visual reference 
 
 ### Record lists and details
 
-| Route | Columns in display order | Detail content at /:id under the list route |
-| --- | --- | --- |
-| /organizations | Name, industry, website | Details, notes, linked contacts and deals |
-| /contacts | Name, organization, job title, email, phone, status | Contact details, organization link, timeline and Log activity |
-| /deals | Name, organization, main contact, stage, value, probability, close date | All fields, both dates, timeline and Log activity |
+| Route          | Columns in display order                                                | Detail content at /:id under the list route                   |
+| -------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------- |
+| /organizations | Name, industry, website                                                 | Details, notes, linked contacts and deals                     |
+| /contacts      | Name, organization, job title, email, phone, status                     | Contact details, organization link, timeline and Log activity |
+| /deals         | Name, organization, main contact, stage, value, probability, close date | All fields, both dates, timeline and Log activity             |
 
 Each table offers search, sortable data headings, Add, row Edit and Delete, and page sizes 25 (default), 50 and 100. Search case-insensitively as the user types across displayed values and linked names. Combine contact status with search. Filter and sort before pagination, break ties by ID and reset to page one when filters change. Distinguish an empty collection (“Create deal”) from zero results (“Clear search”).
 
-Open create and edit forms in a right drawer. Keep the underlying view in place, focus the first field and return focus to the trigger on close. On unsaved dismissal, including Escape, offer “Keep editing” and “Discard changes”. Keep invalid input visible with field-level errors. Show a short self-dismissing confirmation after success. On failure retain input and explain how to retry.
+Open create and edit forms in a right drawer. Keep the underlying view in place, focus the first field and return focus to the trigger on close. On unsaved dismissal, including Escape or a backdrop click, offer “Keep editing” and “Discard changes”. Keep invalid input visible with field-level errors. Show a short self-dismissing confirmation after success. On failure retain input and explain how to retry.
 
 ### Pipeline · /pipeline
 
@@ -74,21 +74,21 @@ Immediately preview both column totals, board totals and card changes. Save the 
 
 The backend owns the local SQLite file. Use SQLAlchemy Core without raw SQL for all database operations, including seeding and reporting. Enable foreign keys for every connection. Record IDs increase per table and are never reused after deletion or reset. Use integer USD cents, decimal percentages from 0 through 100 and ISO calendar dates. Store event timestamps in UTC and display them in local time. Recalculate date groups at local midnight and when the browser regains focus.
 
-| Entity | Required data | Optional data and validation |
-| --- | --- | --- |
-| Organization | Nonblank name | Website, notes and free-text industry with suggestions from existing values |
-| Contact | Nonblank name, status defaulting to Lead | Email, phone, job title, organization. Other statuses are Qualified and Customer |
-| Deal | Nonblank name, organization, value, stage, probability, position | Main contact from the same organization, expected date, actual date for closed deals. Accept zero and reject negatives or more than two fractional digits |
-| Activity | Note, Call or Email, description, occurrence timestamp and a single owning deal or contact | Contact at logging for deal entries, follow-up date and completion date |
-| Stage event | Deal, destination, entry timestamp, entry value in cents | Previous stage absent on creation. Preserve closure date on historical closure events |
+| Entity       | Required data                                                                              | Optional data and validation                                                                                                                              |
+| ------------ | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Organization | Nonblank name                                                                              | Website, notes and free-text industry with suggestions from existing values                                                                               |
+| Contact      | Nonblank name, status defaulting to Lead                                                   | Email, phone, job title, organization. Other statuses are Qualified and Customer                                                                          |
+| Deal         | Nonblank name, organization, value, stage, probability, position                           | Main contact from the same organization, expected date, actual date for closed deals. Accept zero and reject negatives or more than two fractional digits |
+| Activity     | Note, Call or Email, description, occurrence timestamp and a single owning deal or contact | Contact at logging for deal entries, follow-up date and completion date                                                                                   |
+| Stage event  | Deal, destination, entry timestamp, entry value in cents                                   | Previous stage absent on creation. Preserve closure date on historical closure events                                                                     |
 
 Trim input. Warn on case-insensitive matches for nonempty contact email or organization name, excluding the edited record. Offer “Save anyway”. Enforce relationship rules on the server. Confirm before removing incompatible main contacts when a contact or deal changes organization. Cancel leaves all records unchanged. Returning to the original organization in a deal form before saving restores its saved main contact.
 
 ### Stage changes
 
-| Stage | New | Qualified | Proposal | Negotiation | Won | Lost |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Default probability | 10% | 25% | 50% | 75% | 100% | 0% |
+| Stage               | New | Qualified | Proposal | Negotiation |  Won | Lost |
+| ------------------- | --: | --------: | -------: | ----------: | ---: | ---: |
+| Default probability | 10% |       25% |      50% |         75% | 100% |   0% |
 
 New deals default to New outside the board and to the selected column's stage on the board. The form applies the selected stage's probability even when the user switches away and back before saving. Record initial stage and value for the funnel. Permit any transition. Apply these steps atomically for both drawer edits and board moves.
 
@@ -117,22 +117,22 @@ The confirmation dialog shows affected counts and consequences. The API returns 
 
 Compute summaries from all persisted records independently of pagination. Refresh affected lists, timelines and charts after successful writes.
 
-| Measure | Rule |
-| --- | --- |
-| Open value | Sum values in New, Qualified, Proposal and Negotiation |
-| Open expected revenue | Sum value × probability / 100 across open deals. Round each displayed aggregate once to cents, half up |
-| Column amounts | Sum face values per stage. Use weighted amounts for open columns, full value for Won and zero for Lost regardless of overrides |
-| Monthly results | Group current Won deals by actual close month. Count deals and sum full values. Reopening removes the prior contribution. Winning again contributes only in the new close month |
-| Historical funnel | Across retained history select the earliest event per deal and stage, then sum its entry value by stage. Ignore skipped stages and later visits |
+| Measure               | Rule                                                                                                                                                                            |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Open value            | Sum values in New, Qualified, Proposal and Negotiation                                                                                                                          |
+| Open expected revenue | Sum value × probability / 100 across open deals. Round each displayed aggregate once to cents, half up                                                                          |
+| Column amounts        | Sum face values per stage. Use weighted amounts for open columns, full value for Won and zero for Lost regardless of overrides                                                  |
+| Monthly results       | Group current Won deals by actual close month. Count deals and sum full values. Reopening removes the prior contribution. Winning again contributes only in the new close month |
+| Historical funnel     | Across retained history select the earliest event per deal and stage, then sum its entry value by stage. Ignore skipped stages and later visits                                 |
 
 ## Runtime and API
 
-| Location | Responsibility |
-| --- | --- |
+| Location            | Responsibility                                                                                                                                  |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | Root `package.json` | Target Node.js 26 and support Node.js 24 or later. Register `frontend/` as an npm workspace. Provide cross-platform dev, test and seed scripts. |
-| `frontend/` | React, TypeScript and Vite. Read and write business data exclusively through the backend JSON API. |
-| `backend/` | FastAPI on Python 3.12. Use uv for dependency management and Python commands with `pyproject.toml` and `uv.lock` at the repository root. |
-| `e2e/` | Playwright Test browser workflows using installed Google Chrome. |
+| `frontend/`         | React, TypeScript and Vite. Read and write business data exclusively through the backend JSON API.                                              |
+| `backend/`          | FastAPI on Python 3.12. Use uv for dependency management and Python commands with `pyproject.toml` and `uv.lock` at the repository root.        |
+| `e2e/`              | Playwright Test browser workflows using installed Google Chrome.                                                                                |
 
 Both services bind to loopback and serve runtime assets locally. Vite serves files from the frontend and its dependencies, and does not serve the SQLite database file. Use mature libraries for grids, charts and drag-and-drop.
 
@@ -144,12 +144,12 @@ Under `/api`, expose JSON collection GET and POST plus item GET, PATCH and DELET
 
 Populate a new SQLite database with realistic, linked records so every screen has useful content on first launch.
 
-| Record type | Count | Coverage |
-| --- | ---: | --- |
-| Organizations | 20 | Several industries, with linked contacts and deals |
-| Contacts | 50 | Lead, Qualified and Customer |
-| Deals | 40 | All six stages, including wins and losses in past months, open deals due in future months and overdue open deals |
-| Manual activities | 100 | Notes, calls and emails on contacts and deals, with unfinished follow-ups in Overdue, Today and Upcoming |
+| Record type       | Count | Coverage                                                                                                         |
+| ----------------- | ----: | ---------------------------------------------------------------------------------------------------------------- |
+| Organizations     |    20 | Several industries, with linked contacts and deals                                                               |
+| Contacts          |    50 | Lead, Qualified and Customer                                                                                     |
+| Deals             |    40 | All six stages, including wins and losses in past months, open deals due in future months and overdue open deals |
+| Manual activities |   100 | Notes, calls and emails on contacts and deals, with unfinished follow-ups in Overdue, Today and Upcoming         |
 
 Generate initial stage entries and subsequent transitions separately from the 100 manual activities. Keep each deal's history consistent with its current stage so the historical funnel and timelines agree.
 
@@ -170,13 +170,13 @@ Run `npm test` from the repository root with no services running. Run all suites
 
 Verify the following with controlled fixtures.
 
-| Scenario | Expected result |
-| --- | --- |
+| Scenario                                                                                            | Expected result                                                                                                                    |
+| --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | Create a $10,000.00 New deal, skip to Proposal at $15,000.00, return to New, then win at $12,000.00 | Funnel shows New $10,000.00, Qualified $0.00, Proposal $15,000.00 and Won $12,000.00. Revenue is $12,000.00 even at a 20% override |
-| Reopen that win in Negotiation | Prior monthly win disappears. Expected revenue is $9,000.00. Customer status and historical win remain |
-| Move a card with a 33% override within a column, reload, then fail a cross-column move and retry | Exact order and override survive reload and rollback. Retry applies the new stage default and writes one transition |
-| Log a call with contact A, switch to B, then edit the call | A and the deal show the edit. B sees only subsequent entries |
-| Set due dates yesterday, today, +7 and +8 days | First three appear in separate groups. Last enters Upcoming tomorrow. Completion and reopening update history and dashboard |
-| Cancel reset, restart, then confirm reset | Edits survive cancellation and restart. Confirmed reset restores seed counts and relative dates |
+| Reopen that win in Negotiation                                                                      | Prior monthly win disappears. Expected revenue is $9,000.00. Customer status and historical win remain                             |
+| Move a card with a 33% override within a column, reload, then fail a cross-column move and retry    | Exact order and override survive reload and rollback. Retry applies the new stage default and writes one transition                |
+| Log a call with contact A, switch to B, then edit the call                                          | A and the deal show the edit. B sees only subsequent entries                                                                       |
+| Set due dates yesterday, today, +7 and +8 days                                                      | First three appear in separate groups. Last enters Upcoming tomorrow. Completion and reopening update history and dashboard        |
+| Cancel reset, restart, then confirm reset                                                           | Edits survive cancellation and restart. Confirmed reset restores seed counts and relative dates                                    |
 
 Before release, use every section and action in a real browser, including search, pagination, duplicate warnings, deletion consequences and keyboard moves. Inspect each screen visually against the brand, verify offline fonts and loading, empty and error states, and check the console for errors. Record results separately from this specification.

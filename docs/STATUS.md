@@ -6,26 +6,29 @@ The local CRM implements [milestones 1–7 of the MVP plan](changes/mvp/plan.md)
 
 All seven findings were fixed and covered by regression tests on Linux.
 
-| Finding | Resolution |
-| --- | --- |
-| Deleted IDs could identify unrelated records | Persistent counters start at each table’s highest existing ID and survive restarts and resets. |
-| Stale deletion previews could omit new follow-ups | DELETE requires the revision returned by the impact preview. Changed records trigger a fresh preview and confirmation. |
-| Switching organizations and back cleared the main contact | Returning to the original organization restores the saved contact. |
-| Returning to the initial board stage invalidated new deals | New deals reapply the stage probability and applicable close date. |
-| Description edits truncated activity timestamps | Unchanged occurrence times retain the exact UTC timestamp. |
-| Vite allowed access to the database directory | File serving is restricted to the frontend and dependencies. A disposable SQLite fixture outside those directories returned HTTP 403. |
-| Dashboard ring segments lacked links | Each segment opens its pipeline column by pointer or keyboard. |
+| Finding                                                    | Resolution                                                                                                                            |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Deleted IDs could identify unrelated records               | Persistent counters start at each table’s highest existing ID and survive restarts and resets.                                        |
+| Stale deletion previews could omit new follow-ups          | DELETE requires the revision returned by the impact preview. Changed records trigger a fresh preview and confirmation.                |
+| Switching organizations and back cleared the main contact  | Returning to the original organization restores the saved contact.                                                                    |
+| Returning to the initial board stage invalidated new deals | New deals reapply the stage probability and applicable close date.                                                                    |
+| Description edits truncated activity timestamps            | Unchanged occurrence times retain the exact UTC timestamp.                                                                            |
+| Vite allowed access to the database directory              | File serving is restricted to the frontend and dependencies. A disposable SQLite fixture outside those directories returned HTTP 403. |
+| Dashboard ring segments lacked links                       | Each segment opens its pipeline column by pointer or keyboard.                                                                        |
 
 ## Running Accountable
 
 Install Node.js 26 (24+ supported), npm, Python 3.12 and uv. Run `npm ci` and `uv sync --frozen` once from the repository root. After setup the app uses local assets and needs no internet connection.
 
-| Command | Behavior |
-| --- | --- |
-| `npm run dev` | Start FastAPI on loopback port 8000 and Vite on 5173. Open the dashboard at http://127.0.0.1:5173 when ready. Stop with Ctrl+C. |
-| `npm run seed` | Type `RESET` to replace all records with new sample data. Any other input cancels. Refresh the browser after a reset. |
-| `npm test` | Run Vitest, pytest and Playwright in Google Chrome. The runner starts isolated services on ports 8198 and 5198. Set `CHROME_PATH` for a nonstandard Chrome executable. |
-| `npm run build` | Type-check the frontend and build it in `frontend/dist/`. |
+| Command               | Behavior                                                                                                                                                                                                 |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`         | Start FastAPI on loopback port 8000 and Vite on 5173. Open the dashboard at http://127.0.0.1:5173 when ready. Stop with Ctrl+C.                                                                          |
+| `npm run seed`        | Type `RESET` to replace all records with new sample data. Any other input cancels. Refresh the browser after a reset.                                                                                    |
+| `npm test`            | Run coverage-gated Vitest and pytest suites, followed by Playwright in Google Chrome. The runner starts isolated services on ports 8198 and 5198. Set `CHROME_PATH` for a nonstandard Chrome executable. |
+| `npm run check`       | Run formatting, lint, type, and Gitleaks checks, then run all test suites. See [quality checks](../AGENTS.md#quality-checks) for prerequisites.                                                          |
+| `npm run check:quick` | Run the same checks with coverage-gated unit tests.                                                                                                                                                      |
+| `npm run format`      | Apply Prettier in the frontend and Ruff formatting in the backend.                                                                                                                                       |
+| `npm run build`       | Type-check the frontend and build it in `frontend/dist/`.                                                                                                                                                |
 
 FastAPI initializes `accountable.sqlite3` in the repository root once with 20 organizations, 50 contacts, 40 deals and 100 manual activities. Dates are relative to initialization or reset. Restarting preserves edits and deletions, even after deleting every record. The API uses integer cents for dollar amounts. Tables search, sort and paginate locally over complete collections.
 
@@ -47,8 +50,8 @@ Codex and Claude Code share the [brand skill](../.agents/skills/brand/SKILL.md) 
 
 Open the local HTML files with the shared stylesheet and fonts in place. Each view has a PNG alongside it. The previews use illustrative records and temporary interactions. They do not connect to a database.
 
-| Design | Dashboard | Pipeline |
-| --- | --- | --- |
-| Harbor | [HTML](mockups/harbor-dashboard.html) · [PNG](mockups/harbor-dashboard.png) | [HTML](mockups/harbor-pipeline.html) · [PNG](mockups/harbor-pipeline.png) |
-| Focus | [HTML](mockups/focus-dashboard.html) · [PNG](mockups/focus-dashboard.png) | [HTML](mockups/focus-pipeline.html) · [PNG](mockups/focus-pipeline.png) |
+| Design   | Dashboard                                                                       | Pipeline                                                                      |
+| -------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Harbor   | [HTML](mockups/harbor-dashboard.html) · [PNG](mockups/harbor-dashboard.png)     | [HTML](mockups/harbor-pipeline.html) · [PNG](mockups/harbor-pipeline.png)     |
+| Focus    | [HTML](mockups/focus-dashboard.html) · [PNG](mockups/focus-dashboard.png)       | [HTML](mockups/focus-pipeline.html) · [PNG](mockups/focus-pipeline.png)       |
 | Spectrum | [HTML](mockups/spectrum-dashboard.html) · [PNG](mockups/spectrum-dashboard.png) | [HTML](mockups/spectrum-pipeline.html) · [PNG](mockups/spectrum-pipeline.png) |

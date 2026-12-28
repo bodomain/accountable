@@ -6,6 +6,7 @@ from pathlib import Path
 
 import sqlalchemy as s
 from fastapi import HTTPException
+from sqlalchemy import event as sqlalchemy_event
 
 ROOT = Path(__file__).resolve().parents[1]
 USER_DB = ROOT / "accountable.sqlite3"
@@ -119,7 +120,7 @@ def engine(path=None):
         connect_args={"autocommit": False},
     )
 
-    @s.event.listens_for(db, "connect")
+    @sqlalchemy_event.listens_for(db, "connect")
     def configure(conn, _):
         conn.setconfig(sqlite3.SQLITE_DBCONFIG_ENABLE_FKEY, True)
 
@@ -193,104 +194,125 @@ def reference(c, t, v, k):
     return int(v)
 
 
+def field(data, key, required=False):
+    value = data.get(key, "")
+    if not isinstance(value, str) or required and not value:
+        fail(key)
+    return value
+
+
 def save(c, t, data, id=None, *, today=None, stamp=None, index=None, confirmed=False):
     today = today or date.today().isoformat()
     stamp = stamp or datetime.now(UTC).isoformat()
     old = get(c, t, id) if id else {}
     d = old | {k: v.strip() if isinstance(v, str) else v for k, v in data.items()}
 
-    def field(k, required=False):
-        v = d.get(k, "")
-        if not isinstance(v, str) or required and not v:
-            fail(k)
-        return v
-
     if t is activity:
-        owner = old or d
-        did = reference(c, deal, owner.get("deal_id"), "deal_id")
-        cid = reference(c, contact, owner.get("contact_id"), "contact_id")
-        if bool(did) == bool(cid):
-            fail("description", "Choose one source")
-        if d.get("kind") not in ("Note", "Call", "Email"):
-            fail("kind")
-        try:
-            occurred = datetime.fromisoformat(d["occurred"]).astimezone(UTC).isoformat()
-        except (KeyError, ValueError, TypeError):
-            fail("occurred", "Enter date and time")
-        due = calendar(d.get("due"), "due")
-        logged = (
-            old["logged_contact_id"]
-            if old
-            else get(c, deal, did)["contact_id"]
-            if did
-            else None
-        )
-        return write(
-            c,
-            t,
-            {
-                "deal_id": did,
-                "contact_id": cid,
-                "logged_contact_id": logged,
-                "kind": d["kind"],
-                "description": field("description", True),
-                "occurred": occurred,
-                "due": due,
-                "completed": old.get("completed") if due else None,
-            },
-            id,
-        )
-    out = {"name": field("name", True)}
+        return save_activity(c, id, d, old)
+    out = {"name": field(d, "name", True)}
     if t in (org, contact):
-        key = "name" if t is org else "email"
-        val = field(key)
-        if (
-            val
-            and not confirmed
-            and any(
-                r["id"] != id and r[key].casefold() == val.casefold()
-                for r in rows(c, t)
-            )
-        ):
-            conflict(f"Another record has this {key}.")
+        check_duplicate(c, t, id, d, confirmed)
     if t is org:
         return write(
-            c, t, out | {k: field(k) for k in ("website", "industry", "notes")}, id
+            c, t, out | {k: field(d, k) for k in ("website", "industry", "notes")}, id
         )
     oid = reference(c, org, d.get("organization_id"), "organization_id")
     out.update(organization_id=oid)
     if t is contact:
-        status = d.get("status", "Lead")
-        if status not in ("Lead", "Qualified", "Customer"):
-            fail("status")
-        if old and oid != old["organization_id"]:
-            affected = deal.c.contact_id == id
-            count = len(rows(c, deal, affected))
-            if count and not confirmed:
-                conflict(f"Remove this main contact from {count} deals?", deals=count)
-            c.execute(deal.update().where(affected).values(contact_id=None))
-        return write(
-            c,
-            t,
-            out
-            | {
-                "status": status,
-                "email": field("email"),
-                "phone": field("phone"),
-                "job_title": field("job_title"),
-            },
-            id,
-        )
+        return save_contact(c, id, d, old, out, oid, confirmed)
     if not oid:
         fail("organization_id")
     cid = reference(c, contact, d.get("contact_id"), "contact_id")
+    cid = validate_deal_contact(c, cid, oid, old, confirmed)
+    return save_deal(c, id, d, old, out, cid, data.get("actual"), today, stamp, index)
+
+
+def save_activity(c, id, d, old):
+    owner = old or d
+    did = reference(c, deal, owner.get("deal_id"), "deal_id")
+    cid = reference(c, contact, owner.get("contact_id"), "contact_id")
+    if bool(did) == bool(cid):
+        fail("description", "Choose one source")
+    if d.get("kind") not in ("Note", "Call", "Email"):
+        fail("kind")
+    try:
+        occurred = datetime.fromisoformat(d["occurred"]).astimezone(UTC).isoformat()
+    except (KeyError, ValueError, TypeError):
+        fail("occurred", "Enter date and time")
+    due = calendar(d.get("due"), "due")
+    logged = (
+        old["logged_contact_id"]
+        if old
+        else get(c, deal, did)["contact_id"]
+        if did
+        else None
+    )
+    return write(
+        c,
+        activity,
+        {
+            "deal_id": did,
+            "contact_id": cid,
+            "logged_contact_id": logged,
+            "kind": d["kind"],
+            "description": field(d, "description", True),
+            "occurred": occurred,
+            "due": due,
+            "completed": old.get("completed") if due else None,
+        },
+        id,
+    )
+
+
+def check_duplicate(c, t, id, d, confirmed):
+    key = "name" if t is org else "email"
+    val = field(d, key)
+    if (
+        val
+        and not confirmed
+        and any(
+            r["id"] != id and r[key].casefold() == val.casefold() for r in rows(c, t)
+        )
+    ):
+        conflict(f"Another record has this {key}.")
+
+
+def save_contact(c, id, d, old, out, oid, confirmed):
+    status = d.get("status", "Lead")
+    if status not in ("Lead", "Qualified", "Customer"):
+        fail("status")
+    if old and oid != old["organization_id"]:
+        affected = deal.c.contact_id == id
+        count = len(rows(c, deal, affected))
+        if count and not confirmed:
+            conflict(f"Remove this main contact from {count} deals?", deals=count)
+        c.execute(deal.update().where(affected).values(contact_id=None))
+    return write(
+        c,
+        contact,
+        {
+            **out,
+            "status": status,
+            "email": field(d, "email"),
+            "phone": field(d, "phone"),
+            "job_title": field(d, "job_title"),
+        },
+        id,
+    )
+
+
+def validate_deal_contact(c, cid, oid, old, confirmed):
     if old.get("contact_id") and oid != old["organization_id"] and not confirmed:
         conflict("Remove the previous main contact from this deal?", deals=1)
     if cid and get(c, contact, cid)["organization_id"] != oid:
         if confirmed and cid == old.get("contact_id") and oid != old["organization_id"]:
-            cid = None
+            return None
         else:
             fail("contact_id", "Choose a contact at this organization")
+    return cid
+
+
+def save_deal(c, id, d, old, out, cid, close_date, today, stamp, index):
     # The JSON contract and storage both use integer cents.
     value = number(d.get("value"), "value", 2**53 - 1)
     if value != value.to_integral():
@@ -305,10 +327,7 @@ def save(c, t, data, id=None, *, today=None, stamp=None, index=None, confirmed=F
     )
     actual = None
     if stage in closed:
-        actual = (
-            calendar(data.get("actual") if changed else d.get("actual"), "actual")
-            or today
-        )
+        actual = calendar(close_date if changed else d.get("actual"), "actual") or today
     expected = calendar(d.get("expected"), "expected")
     if index is not None and not changed:
         return reorder(c, id, stage, index)
@@ -321,7 +340,7 @@ def save(c, t, data, id=None, *, today=None, stamp=None, index=None, confirmed=F
         expected=expected,
         position=old.get("position", 0),
     )
-    id = write(c, t, out, id)
+    id = write(c, deal, out, id)
     if changed:
         reorder(c, id, stage, index if index is not None else 0)
         if previous:

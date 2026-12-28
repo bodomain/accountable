@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { X } from "lucide-react";
 import {
@@ -13,6 +13,7 @@ import {
   statuses,
   useCRM,
   type Editor,
+  type Data,
 } from "./model";
 
 type Props = Editor & { close: () => void };
@@ -39,13 +40,11 @@ function Modal({
   return (
     <dialog
       ref={ref}
+      closedby="any"
       className={drawer ? "drawer" : ""}
       onCancel={(e) => {
         e.preventDefault();
         cancel();
-      }}
-      onClick={(e) => {
-        if (e.target === ref.current) cancel();
       }}
     >
       <div>{children}</div>
@@ -63,14 +62,21 @@ export function Confirm({ kind, row, close }: Props) {
   }>();
   const [error, setError] = useState("");
   const path = kind + "/" + row.id;
-  function load(message = "") {
+  const loadImpact = useCallback(
+    () =>
+      api(path + "/impact")
+        .then(setInfo)
+        .catch(() => setError("Could not check linked records.")),
+    [path],
+  );
+  useEffect(() => {
+    void loadImpact();
+  }, [loadImpact]);
+  function reload(message = "") {
     setInfo(undefined);
     setError(message);
-    api(path + "/impact")
-      .then(setInfo)
-      .catch(() => setError("Could not check linked records."));
+    void loadImpact();
   }
-  useEffect(() => load(), []);
   async function remove() {
     if (!info) return;
     try {
@@ -81,7 +87,7 @@ export function Confirm({ kind, row, close }: Props) {
       notify("Deleted");
       await refresh();
     } catch (e) {
-      if (e instanceof ApiError && e.status === 409) return load(e.message);
+      if (e instanceof ApiError && e.status === 409) return reload(e.message);
       setError((e as Error).message);
     }
   }
@@ -91,7 +97,7 @@ export function Confirm({ kind, row, close }: Props) {
       <p>{info?.message || "Checking links…"}</p>
       {error && (
         <p role="alert">
-          {error} {!info && <button onClick={() => load()}>Retry</button>}
+          {error} {!info && <button onClick={() => reload()}>Retry</button>}
         </p>
       )}
       <footer>
@@ -105,35 +111,167 @@ export function Confirm({ kind, row, close }: Props) {
     </Modal>
   );
 }
+type Form = Record<string, string>;
+type Options = (string | [number, string])[];
+type Field = (
+  key: string,
+  label: string,
+  type?: string,
+  options?: Options,
+  required?: boolean,
+  disabled?: boolean,
+) => React.ReactNode;
+
+function initialForm(
+  kind: Editor["kind"],
+  row: Editor["row"],
+  today: string,
+): Form {
+  const values = Object.fromEntries(
+    Object.entries(row).map(([k, v]) => [k, String(v ?? "")]),
+  );
+  if (kind === "activities")
+    return {
+      ...values,
+      kind: values.kind || "Note",
+      occurred: local(row.occurred ? new Date(row.occurred) : new Date()),
+    };
+  if (kind === "contacts") values.status ||= "Lead";
+  if (kind === "deals") {
+    values.stage ||= "New";
+    values.probability ||= String(probabilities[stages.indexOf(values.stage)]);
+    values.value = row.value == null ? "" : (row.value / 100).toFixed(2);
+    if (closed(values.stage)) values.actual ||= today;
+  }
+  return values;
+}
+
+function validateForm(kind: Editor["kind"], form: Form) {
+  if (kind !== "activities" && !form.name?.trim())
+    return new ApiError("Required", 422, "name");
+  if (kind === "activities" && !form.description?.trim())
+    return new ApiError("Required", 422, "description");
+  if (kind === "activities" && !form.occurred)
+    return new ApiError("Enter date and time", 422, "occurred");
+  if (kind === "deals" && !form.organization_id)
+    return new ApiError("Choose an organization", 422, "organization_id");
+  if (
+    kind === "deals" &&
+    (!form.probability.trim() ||
+      !(Number(form.probability) >= 0 && Number(form.probability) <= 100))
+  )
+    return new ApiError("Enter a percentage from 0 to 100", 422, "probability");
+}
+
+function reassignmentOrDuplicateWarning(
+  kind: Editor["kind"],
+  row: Editor["row"],
+  form: Form,
+  data: Data,
+) {
+  if (kind === "organizations" || kind === "contacts") {
+    const k = kind === "organizations" ? "name" : "email";
+    const v = form[k]?.trim().toLowerCase();
+    const warnings = [];
+    if (
+      v &&
+      data[kind].some(
+        (r) => r.id !== row.id && String(r[k]).toLowerCase() === v,
+      )
+    )
+      warnings.push("Another record has this " + k + ".");
+    if (
+      kind === "contacts" &&
+      row.id &&
+      Number(form.organization_id) !== row.organization_id
+    ) {
+      const affected = data.deals.filter((r) => r.contact_id === row.id).length;
+      if (affected)
+        warnings.push("Remove this main contact from " + affected + " deals?");
+    }
+    if (warnings.length) return new ApiError(warnings.join(" "), 409);
+  }
+  if (
+    kind === "deals" &&
+    row.contact_id &&
+    Number(form.organization_id) !== row.organization_id
+  )
+    return new ApiError(
+      "Remove the previous main contact from this deal?",
+      409,
+    );
+}
+
+function requestBody(kind: Editor["kind"], row: Editor["row"], form: Form) {
+  const body: Record<string, string | number> = { ...form };
+  if (kind === "deals") {
+    const value = cents(form.value);
+    if (value === null)
+      return new ApiError(
+        "Enter a nonnegative USD amount with up to two decimals.",
+        422,
+        "value",
+      );
+    body.value = value;
+  }
+  if (kind === "activities" && form.occurred)
+    body.occurred =
+      row.occurred && local(new Date(row.occurred)) === form.occurred
+        ? row.occurred
+        : new Date(form.occurred).toISOString();
+  return body;
+}
+
+function DealFields({
+  data,
+  row,
+  form,
+  field,
+}: {
+  data: Data;
+  row: Editor["row"];
+  form: Form;
+  field: Field;
+}) {
+  return (
+    <>
+      {field(
+        "contact_id",
+        "Main contact",
+        "",
+        data.contacts
+          .filter((r) => r.organization_id === Number(form.organization_id))
+          .map((r) => [r.id, r.name]),
+      )}
+      {field("value", "Value (USD)", "text", undefined, true)}
+      {field("stage", "Stage", "", stages, true)}
+      {field(
+        "probability",
+        "Probability (%)",
+        "text",
+        undefined,
+        true,
+        !row.id || row.stage !== form.stage,
+      )}
+      {field("expected", "Expected close date", "date")}
+      {closed(form.stage) && field("actual", "Actual close date", "date")}
+    </>
+  );
+}
+
 export function Drawer({ kind, row, close }: Props) {
   const { data, refresh, notify } = useCRM();
   const [dirty, setDirty] = useState(false),
     [discard, setDiscard] = useState(false),
     [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError>();
-  const [form, setForm] = useState<Record<string, string>>(() => {
-    const values = Object.fromEntries(
-      Object.entries(row).map(([k, v]) => [k, String(v ?? "")]),
-    );
-    if (kind === "activities")
-      return {
-        ...values,
-        kind: values.kind || "Note",
-        occurred: local(row.occurred ? new Date(row.occurred) : new Date()),
-      };
-    if (kind === "contacts") values.status ||= "Lead";
-    if (kind === "deals") {
-      values.stage ||= "New";
-      values.probability ||= String(
-        probabilities[stages.indexOf(values.stage)],
-      );
-      values.value = row.value == null ? "" : (row.value / 100).toFixed(2);
-      if (closed(values.stage)) values.actual ||= data.dashboard.today;
-    }
-    return values;
-  });
+  const [form, setForm] = useState(() =>
+    initialForm(kind, row, data.dashboard.today),
+  );
   function cancel() {
-    if (!busy) dirty ? setDiscard(true) : close();
+    if (busy) return;
+    if (dirty) setDiscard(true);
+    else close();
   }
   function change(k: string, v: string) {
     setDirty(true);
@@ -158,78 +296,14 @@ export function Drawer({ kind, row, close }: Props) {
   }
   async function save(confirmed = false) {
     if (busy) return;
-    if (kind !== "activities" && !form.name?.trim())
-      return setError(new ApiError("Required", 422, "name"));
-    if (kind === "activities" && !form.description?.trim())
-      return setError(new ApiError("Required", 422, "description"));
-    if (kind === "activities" && !form.occurred)
-      return setError(new ApiError("Enter date and time", 422, "occurred"));
-    if (kind === "deals" && !form.organization_id)
-      return setError(
-        new ApiError("Choose an organization", 422, "organization_id"),
-      );
-    if (
-      kind === "deals" &&
-      (!form.probability.trim() ||
-        !(Number(form.probability) >= 0 && Number(form.probability) <= 100))
-    )
-      return setError(
-        new ApiError("Enter a percentage from 0 to 100", 422, "probability"),
-      );
-    if (!confirmed && (kind === "organizations" || kind === "contacts")) {
-      const k = kind === "organizations" ? "name" : "email";
-      const v = form[k]?.trim().toLowerCase();
-      const warnings = [];
-      if (
-        v &&
-        data[kind].some(
-          (r) => r.id !== row.id && String(r[k]).toLowerCase() === v,
-        )
-      )
-        warnings.push("Another record has this " + k + ".");
-      if (
-        kind === "contacts" &&
-        row.id &&
-        Number(form.organization_id) !== row.organization_id
-      ) {
-        const affected = data.deals.filter(
-          (r) => r.contact_id === row.id,
-        ).length;
-        if (affected)
-          warnings.push(
-            "Remove this main contact from " + affected + " deals?",
-          );
-      }
-      if (warnings.length)
-        return setError(new ApiError(warnings.join(" "), 409));
+    const invalid = validateForm(kind, form);
+    if (invalid) return setError(invalid);
+    if (!confirmed) {
+      const warning = reassignmentOrDuplicateWarning(kind, row, form, data);
+      if (warning) return setError(warning);
     }
-    if (
-      !confirmed &&
-      kind === "deals" &&
-      row.contact_id &&
-      Number(form.organization_id) !== row.organization_id
-    )
-      return setError(
-        new ApiError("Remove the previous main contact from this deal?", 409),
-      );
-    const body: Record<string, string | number> = { ...form };
-    if (kind === "deals") {
-      const value = cents(form.value);
-      if (value === null)
-        return setError(
-          new ApiError(
-            "Enter a nonnegative USD amount with up to two decimals.",
-            422,
-            "value",
-          ),
-        );
-      body.value = value;
-    }
-    if (kind === "activities" && form.occurred)
-      body.occurred =
-        row.occurred && local(new Date(row.occurred)) === form.occurred
-          ? row.occurred
-          : new Date(form.occurred).toISOString();
+    const body = requestBody(kind, row, form);
+    if (body instanceof ApiError) return setError(body);
     setBusy(true);
     try {
       await api(
@@ -252,7 +326,6 @@ export function Drawer({ kind, row, close }: Props) {
       setBusy(false);
     }
   }
-  type Options = (string | [number, string])[];
   function field(
     k: string,
     label: string,
@@ -351,30 +424,7 @@ export function Drawer({ kind, row, close }: Props) {
           </>
         )}
         {kind === "deals" && (
-          <>
-            {field(
-              "contact_id",
-              "Main contact",
-              "",
-              data.contacts
-                .filter(
-                  (r) => r.organization_id === Number(form.organization_id),
-                )
-                .map((r) => [r.id, r.name]),
-            )}
-            {field("value", "Value (USD)", "text", undefined, true)}
-            {field("stage", "Stage", "", stages, true)}
-            {field(
-              "probability",
-              "Probability (%)",
-              "text",
-              undefined,
-              true,
-              !row.id || row.stage !== form.stage,
-            )}
-            {field("expected", "Expected close date", "date")}
-            {closed(form.stage) && field("actual", "Actual close date", "date")}
-          </>
+          <DealFields data={data} row={row} form={form} field={field} />
         )}
         {kind === "activities" && (
           <>
