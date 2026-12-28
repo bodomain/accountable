@@ -46,12 +46,12 @@ Running the checks on Linux for the first time found two things, both now fixed:
 
 `docs/IMPROVE.md` is a short routine for Deploy, after the review fixes and before the merge. It looks back at what went wrong on the change, turns a mistake that has happened twice into a rule or a check, removes what's out of date, and ends by improving itself. `AGENTS.md` points to it.
 
-It was first run on `dark-mode`, before that branch's review fixes, using the review's four findings, the session logs and the hook results. Two mistakes had happened more than once, and `AGENTS.md` now has a rule for each:
+It was first run on `dark-mode` before that branch's review fixes, so that run is preliminary and must be repeated after the fixes. It used the review's four findings and the hook results. Two mistakes had happened more than once, and `AGENTS.md` now has a rule for each:
 
-- **Commits:** the project owner had to say "Leave the commits to me" in three sessions, and the dark-mode plan still said to commit after each phase. The owner makes the commits, and plans don't schedule them.
-- **The spec fell behind the code:** every review so far found something the spec didn't describe, and on `dark-mode` a change was noted in STATUS.md but not in the spec. Work that adds or changes behavior, a file or a test now updates the spec in the same change.
+- **Commits:** the project owner had to repeat that they make the commits, and the dark-mode plan still said to commit after each phase. The owner makes the commits, plans don't schedule them, and commit steps in earlier plans are historical records.
+- **The spec fell behind the code:** every review so far found something the spec didn't describe, and on `dark-mode` a change was noted in STATUS.md but not in the spec. Work that adds or changes behavior, or adds or changes a product file or test the spec describes, now updates the spec in the same change.
 
-`docs/IMPROVE.md` now says where to look for what went wrong and keeps a list of mistakes seen once, so the next run can tell when one comes back. This section and the third review's open items above were brought up to date.
+`docs/IMPROVE.md` now says where to look for what went wrong and keeps a list of mistakes seen once, so the next run can tell when one comes back. Its review pass corrected the dark-mode baseline advice and stopped it reading or quoting private session logs. This section and the third review's open items above were brought up to date.
 
 ## Dark mode
 
