@@ -14,7 +14,10 @@
 
 ## Order of work
 
-1. **Set up the theme and toggle.** Capture the current light-mode appearance for comparison. Add the page background and text tokens, the document-level theme, browser storage and the keyboard-accessible toggle. Use the existing shared workspace header as the top bar and place the toggle after the page action. Fall back to light mode when the saved choice is missing, invalid or unavailable. Add the reload regression test.
+1. **Set up the theme and toggle.** **Done.** Capture the current light-mode appearance for comparison. Add the page background and text tokens, the document-level theme, browser storage and the keyboard-accessible toggle. Use the existing shared workspace header as the top bar and place the toggle after the page action. Fall back to light mode when the saved choice is missing, invalid or unavailable. Add the reload regression test.
+
+   The 1280 × 800 light-mode baseline for the dashboard, pipeline and deal detail is saved locally in `.cache/dark-mode-baseline/`.
+
 2. **Theme the screens and controls.** Replace fixed UI colors with shared tokens while preserving their current light-mode values. Cover navigation, lists, detail pages, the pipeline board, forms, drawers, dialogs, validation, notices and focus states. Use the brand's dark page background, black panels and Sea Mist text. Compare light mode with the baseline.
 3. **Theme charts and board indicators.** Connect the Recharts series, axes, gridlines and tooltips, the shared distribution rings and legends, the funnel and board indicators to the same tokens. Check live theme switching and confirm that chart values, formatting and keyboard interactions still work.
 4. **Verify and record.** Complete route coverage in Playwright, review the screens in both modes, run `npm run check` from the repository root and record the results in `docs/STATUS.md`.

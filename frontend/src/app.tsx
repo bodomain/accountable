@@ -7,6 +7,7 @@ import {
   Columns3,
   LayoutDashboard,
   CalendarDays,
+  Moon,
   Plus,
 } from "lucide-react";
 import {
@@ -47,8 +48,19 @@ function useWorkspaceRoute() {
 }
 
 type Route = ReturnType<typeof useWorkspaceRoute>;
+type Theme = "light" | "dark";
 
-function WorkspaceHeader({ route, record }: { route: Route; record?: Row }) {
+function WorkspaceHeader({
+  route,
+  record,
+  darkMode,
+  toggleTheme,
+}: {
+  route: Route;
+  record?: Row;
+  darkMode: boolean;
+  toggleTheme: () => void;
+}) {
   const { section, id, kind } = route;
   const { data, edit } = useCRM();
   return (
@@ -82,6 +94,15 @@ function WorkspaceHeader({ route, record }: { route: Route; record?: Row }) {
           Edit {singular[kind]}
         </button>
       )}
+      <button
+        className="theme-toggle"
+        type="button"
+        aria-pressed={darkMode}
+        onClick={toggleTheme}
+      >
+        <Moon aria-hidden="true" />
+        Dark mode
+      </button>
     </header>
   );
 }
@@ -94,9 +115,10 @@ function WorkspaceView({ route, record }: { route: Route; record?: Row }) {
   return record && <Detail key={pathname} kind={kind} row={record} />;
 }
 
-export function App() {
+export function App({ initialTheme = "light" }: { initialTheme?: Theme }) {
   const route = useWorkspaceRoute();
   const { kind, id, pathname } = route;
+  const [theme, setTheme] = useState(initialTheme);
   const [data, setData] = useState<Data>();
   const [error, setError] = useState(false);
   const [editor, setEditor] = useState<Editor>();
@@ -104,6 +126,16 @@ export function App() {
   const [notice, setNotice] = useState("");
   const timer = useRef(0),
     version = useRef(0);
+  function toggleTheme() {
+    const nextTheme = theme === "light" ? "dark" : "light";
+    setTheme(nextTheme);
+    document.documentElement.dataset.theme = nextTheme;
+    try {
+      window.localStorage.setItem("accountable-theme", nextTheme);
+    } catch {
+      // The current page can still switch themes without browser storage.
+    }
+  }
   function notify(msg: string) {
     setNotice(msg);
     clearTimeout(timer.current);
@@ -192,7 +224,12 @@ export function App() {
               notify,
             }}
           >
-            <WorkspaceHeader route={route} record={record} />
+            <WorkspaceHeader
+              route={route}
+              record={record}
+              darkMode={theme === "dark"}
+              toggleTheme={toggleTheme}
+            />
             <WorkspaceView route={route} record={record} />
             {editor && (
               <Drawer {...editor} close={() => setEditor(undefined)} />

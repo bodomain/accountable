@@ -17,6 +17,74 @@ async function save(p: Page) {
   await button(p, "Save").click();
   await expect(p.getByRole("dialog")).toHaveCount(0);
 }
+
+test("dark mode defaults to light and restores both choices after reload", async ({
+  page: p,
+}) => {
+  await p.emulateMedia({ colorScheme: "dark" });
+  await p.goto("/");
+  const toggle = button(p, "Dark mode");
+  const root = p.locator("html");
+  const title = p.getByRole("heading", { name: "Dashboard" });
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await expect(root).toHaveCSS("background-color", "rgb(240, 244, 245)");
+  await expect(title).toHaveCSS("color", "rgb(7, 59, 76)");
+
+  await button(p, "Add deal").focus();
+  await p.keyboard.press("Tab");
+  await expect(toggle).toBeFocused();
+  await p.keyboard.press("Space");
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await expect(root).toHaveCSS("background-color", "rgb(4, 35, 46)");
+  await expect(title).toHaveCSS("color", "rgb(205, 216, 219)");
+
+  await p.reload();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await expect(root).toHaveCSS("background-color", "rgb(4, 35, 46)");
+
+  await toggle.press("Enter");
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await expect(root).toHaveCSS("background-color", "rgb(240, 244, 245)");
+  await p.reload();
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await expect(root).toHaveCSS("background-color", "rgb(240, 244, 245)");
+});
+
+test("an invalid saved theme falls back to light", async ({ page: p }) => {
+  await p.addInitScript(() =>
+    localStorage.setItem("accountable-theme", "sepia"),
+  );
+  await p.goto("/");
+  await expect(button(p, "Dark mode")).toHaveAttribute("aria-pressed", "false");
+  await expect(p.locator("html")).toHaveCSS(
+    "background-color",
+    "rgb(240, 244, 245)",
+  );
+});
+
+test("dark mode can switch when browser storage is unavailable", async ({
+  page: p,
+}) => {
+  await p.addInitScript(() => {
+    Object.defineProperty(window, "localStorage", {
+      get() {
+        throw new DOMException("Storage unavailable", "SecurityError");
+      },
+    });
+  });
+  await p.goto("/");
+  const toggle = button(p, "Dark mode");
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await expect(p.locator("html")).toHaveCSS(
+    "background-color",
+    "rgb(4, 35, 46)",
+  );
+  await p.reload();
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+});
+
 test("dashboard, offline fonts and follow-up history", async ({ page: p }) => {
   await p.goto("/");
   await expect(p.getByText("Today", { exact: false }).first()).toBeInViewport();

@@ -10,11 +10,27 @@
   font:
     14px Instrument,
     sans-serif;
-  color: #073b4c;
-  background: #f0f4f5;
+  color: var(--page-text);
+  background: var(--page-background);
   --ink: #073b4c;
   --green: #06d6a0;
   --mist: #f0f4f5;
+  --page-text: var(--ink);
+  --page-background: var(--mist);
+  --page-link: #49707b;
+}
+:root[data-theme="dark"] {
+  --page-text: #cdd8db;
+  --page-background: #04232e;
+  --page-link: var(--page-text);
+}
+aside,
+section,
+.lane,
+dialog,
+.primary,
+.theme-toggle {
+  color: var(--ink);
 }
 * {
   box-sizing: border-box;
@@ -152,7 +168,7 @@ h1 {
   white-space: nowrap;
 }
 h1 a {
-  color: #49707b;
+  color: var(--page-link);
 }
 h2 {
   font-size: 18px;
@@ -542,7 +558,6 @@ article .row {
 dialog {
   border: none;
   border-radius: 16px;
-  color: inherit;
   width: 420px;
   padding: 0;
 }

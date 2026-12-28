@@ -1,10 +1,20 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Accountable</title>
     <link rel="icon" href="data:," />
+    <script>
+      try {
+        if (window.localStorage.getItem("accountable-theme") === "dark") {
+          document.documentElement.dataset.theme = "dark";
+        }
+      } catch {
+        // Keep the light default if browser storage is unavailable.
+      }
+    </script>
+    <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body style="margin: 0">
     <div id="root"></div>
