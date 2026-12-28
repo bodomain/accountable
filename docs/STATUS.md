@@ -1,6 +1,6 @@
 # Project status
 
-The local CRM implements [milestones 1–7](PLAN.md) of the [MVP specification](spec.md). The dashboard, pipeline, record tables, detail pages and timelines share one SQLite database. Cross-platform release verification remains open.
+The local CRM implements [milestones 1–7 of the MVP plan](changes/mvp/plan.md) and is described in the [product specification](spec.md). The dashboard, pipeline, record tables, detail pages and timelines share one SQLite database. Cross-platform release verification remains open.
 
 ## Branch review · December 27, 2026
 

@@ -1,10 +1,20 @@
-# Accountable MVP implementation specification
+# Accountable product specification
 
-This specification translates the [product intent and requirements](intent.md) into screen behavior, storage rules and acceptance checks. Follow the [technology stack](TECH_STACK.md) and [brand skill](../.agents/skills/brand/SKILL.md). Layout, routes, storage representation and rounding below are implementation choices.
+This document defines the current product, including its workflows, business rules and runtime. See the [technology stack](TECH_STACK.md) and [brand guidelines](../.agents/skills/brand/SKILL.md) for supporting conventions.
+
+## Problem
+
+A small business tracks customers and sales across spreadsheets, inboxes and people's memory. This makes it hard to see which companies it works with, who its contacts are, which deals are in the pipeline, what happened last with a customer and what needs doing next.
+
+## Product scope
+
+Accountable is a sales CRM for one salesperson on their own computer. It brings organizations, contacts, deals, activity history and follow-ups into one workspace. The dashboard opens first and summarizes work due and sales activity. The records and pipeline views share the same data, which persists across refreshes and restarts. After setup, the app works offline.
+
+The current product uses a light desktop layout, English and US dollars, with six fixed pipeline stages. Accounts, shared access, hosting, ERP, AI, integrations, mobile layouts, dark mode, import and export, custom fields, tags and reports beyond the dashboard are outside the current scope.
 
 ## Application shell
 
-Serve a single salesperson on the local computer. Use a persistent left navigation rail with Dashboard, Organizations, Contacts, Deals and Pipeline. Show the selected section by name and icon with a filled background. Put the page title and primary action above the content. Browser Back restores the previous list, search, filters, sort and page. Record names link to detail pages.
+A persistent left navigation rail links to Dashboard, Organizations, Contacts, Deals and Pipeline. Show the selected section by name and icon with a filled background. Put the page title and primary action above the content. Browser Back restores the previous list, search, filters, sort and page. Record names link to detail pages.
 
 Use light mode for laptop and desktop. At 1280 × 800 the first dashboard viewport must show overdue and today's work without scrolling. Keep the page width stable. Allow horizontal scrolling inside the board and wide tables. Use a 24 px page inset, 16 px panel gaps and 16 px corner radii. Use whitespace and surface color to separate panels. Avoid panel outlines, colored edge strips, top rules and gradients.
 
@@ -33,7 +43,7 @@ Use short business English without exclamation marks. Format money as $12,345.67
 Use the [Focus dashboard](mockups/focus-dashboard.html) as the visual reference ([screenshot](mockups/focus-dashboard.png)). Keep its compact navigation rail, follow-ups on the left and Midnight pipeline summary with a stage distribution ring on the right. Place the monthly charts below, followed by the funnel and recent activity.
 
 1. Put Follow-ups first. Show Overdue and Today side by side, with Upcoming alongside or immediately below. Each row links to the source contact or deal and shows the due date, description and “Mark done”. Sort earliest due first. Keep each group independently scrollable when long.
-2. Show open pipeline value and expected revenue above a four-stage distribution of current open value. Each stage links to the corresponding board column.
+2. Show open pipeline value and expected revenue above a four-stage distribution of current open value. Each ring segment links to the corresponding board column and can be activated by pointer or keyboard.
 3. Align a monthly revenue line chart and a monthly deals-won bar chart on the same twelve months, oldest first. Include zero months and exact values on focus or hover.
 4. Draw the historical funnel as labeled horizontal bars scaled to the largest stage value. Show Won and Lost as separate outcomes. Allow later bars to exceed earlier ones because deals can skip stages or change value.
 5. Show recent manual activities and stage changes newest first, with time and source link. Display a shared deal activity once.
@@ -62,7 +72,7 @@ Immediately preview both column totals, board totals and card changes. Save the 
 
 ## Data and business rules
 
-The backend owns the local SQLite file. Use SQLAlchemy Core without raw SQL for all database operations, including seeding and reporting. Enable foreign keys for every connection. Use stable IDs, integer USD cents, decimal percentages from 0 through 100 and ISO calendar dates. Store event timestamps in UTC and display them in local time. Recalculate date groups at local midnight and when the browser regains focus.
+The backend owns the local SQLite file. Use SQLAlchemy Core without raw SQL for all database operations, including seeding and reporting. Enable foreign keys for every connection. Record IDs increase per table and are never reused after deletion or reset. Use integer USD cents, decimal percentages from 0 through 100 and ISO calendar dates. Store event timestamps in UTC and display them in local time. Recalculate date groups at local midnight and when the browser regains focus.
 
 | Entity | Required data | Optional data and validation |
 | --- | --- | --- |
@@ -72,7 +82,7 @@ The backend owns the local SQLite file. Use SQLAlchemy Core without raw SQL for 
 | Activity | Note, Call or Email, description, occurrence timestamp and a single owning deal or contact | Contact at logging for deal entries, follow-up date and completion date |
 | Stage event | Deal, destination, entry timestamp, entry value in cents | Previous stage absent on creation. Preserve closure date on historical closure events |
 
-Trim input. Warn on case-insensitive matches for nonempty contact email or organization name, excluding the edited record. Offer “Save anyway”. Enforce relationship rules on the server. Confirm before removing incompatible main contacts when a contact or deal changes organization. Cancel leaves all records unchanged.
+Trim input. Warn on case-insensitive matches for nonempty contact email or organization name, excluding the edited record. Offer “Save anyway”. Enforce relationship rules on the server. Confirm before removing incompatible main contacts when a contact or deal changes organization. Cancel leaves all records unchanged. Returning to the original organization in a deal form before saving restores its saved main contact.
 
 ### Stage changes
 
@@ -80,7 +90,7 @@ Trim input. Warn on case-insensitive matches for nonempty contact email or organ
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Default probability | 10% | 25% | 50% | 75% | 100% | 0% |
 
-Default to New outside the board. Record initial stage and value for the funnel. Permit any transition. Apply these steps atomically for both drawer edits and board moves.
+New deals default to New outside the board and to the selected column's stage on the board. The form applies the selected stage's probability even when the user switches away and back before saving. Record initial stage and value for the funnel. Permit any transition. Apply these steps atomically for both drawer edits and board moves.
 
 1. Validate the destination and links. Persist the final order of both affected columns. Same-stage moves change order only.
 2. On stage change replace any override with the destination default. Permit subsequent manual overrides in every stage. Use the saved value at entry when stage and value change together.
@@ -90,13 +100,13 @@ Default to New outside the board. Record initial stage and value for the funnel.
 
 ### Activities and follow-ups
 
-A deal activity appears on the deal and on the contact captured when logged. Editing the entry changes both views. Changing the main contact never transfers prior entries. Contact-only activities stay on the contact. Sort timelines by occurrence time descending with ID as tie-breaker.
+A deal activity appears on the deal and on the contact captured when logged. Editing the entry changes both views. Saving an edit with the occurrence time unchanged preserves the original timestamp, including seconds and fractional seconds. Changing the main contact never transfers prior entries. Contact-only activities stay on the contact. Sort timelines by occurrence time descending with ID as tie-breaker.
 
 An incomplete follow-up belongs to Overdue before today, Today on today's date, or Upcoming from tomorrow through day seven inclusive. Keep later items on the timeline until they enter the window. Marking done stores today's date and removes the dashboard row. Reopening clears completion and re-evaluates the date group.
 
 ### Deletion
 
-Show affected counts and consequences before confirmation. Apply each confirmed deletion in one transaction.
+The confirmation dialog shows affected counts and consequences. The API returns a revision with the impact preview and requires it on confirmation. If the record or its deletion impact has changed, the dialog refreshes the preview and requires confirmation again. Each confirmed deletion runs in one transaction.
 
 - Block organization deletion while any deals remain, including closed deals. Otherwise detach contacts and retain their records.
 - Deleting a contact clears main-contact links and historical contact references. Keep deal-owned activity and stage history. Delete contact-owned activities and their follow-ups.
@@ -124,9 +134,9 @@ Compute summaries from all persisted records independently of pagination. Refres
 | `backend/` | FastAPI on Python 3.12. Use uv for dependency management and Python commands with `pyproject.toml` and `uv.lock` at the repository root. |
 | `e2e/` | Playwright Test browser workflows using installed Google Chrome. |
 
-Keep Supabase and Render for later releases. Bind services to loopback. Serve all runtime assets locally. Use mature libraries for grids, charts and drag-and-drop.
+Both services bind to loopback and serve runtime assets locally. Vite serves files from the frontend and its dependencies, and does not serve the SQLite database file. Use mature libraries for grids, charts and drag-and-drop.
 
-Under `/api`, expose JSON collection GET and POST plus item GET, PATCH and DELETE for organizations, contacts, deals and activities. List responses include items and total matching count. Provide GET dashboard and pipeline summaries, GET timelines under contact and deal items, PATCH activity completion and POST deal moves with destination stage and index. Use the same lifecycle logic for every write path. Return field errors for invalid input and a conflict with affected counts for blocked deletes or links requiring confirmation.
+Under `/api`, expose JSON collection GET and POST plus item GET, PATCH and DELETE for organizations, contacts, deals and activities. List responses include items and total matching count. Provide GET dashboard and pipeline summaries, GET timelines under contact and deal items, GET deletion impact under each item, PATCH activity completion and POST deal moves with destination stage and index. Use the same lifecycle logic for every write path. Return field errors for invalid input and a conflict with affected counts for blocked deletes or links requiring confirmation.
 
 - `npm run dev` starts both services on macOS, Linux and Windows. Once ready, print the local URL and open the dashboard in the default browser.
 
@@ -147,7 +157,7 @@ Generate initial stage entries and subsequent transitions separately from the 10
 
 - Calculate dates relative to the local calendar date on first initialization and each confirmed reset.
 - Preserve all records and dates on refresh and normal restart, even if the user has deleted every record.
-- `npm run seed` warns that all data will be replaced. Require explicit terminal confirmation before writing. Cancellation leaves the database unchanged.
+- `npm run seed` warns that all data will be replaced. Type `RESET` in the terminal to confirm. Any other input leaves the database unchanged.
 
 ## Acceptance checks
 

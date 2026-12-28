@@ -4,8 +4,8 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 
 ## Where to find things
 
-- `docs/intent.md`: product intent and interview requirements
-- `docs/spec.md`: implementation and acceptance checks
+- Read [docs/spec.md](docs/spec.md) first. It defines the current product. Update it with each change so it describes the product as it will work after merge.
+- Each change has a folder at `docs/changes/<branch name>/` containing its `intent.md` and `plan.md`. Read only the folder for the current change.
 - `docs/TECH_STACK.md`: the stack
 - `docs/STATUS.md`: what's done so far
 - Use the [brand skill](.agents/skills/brand/SKILL.md) for all Accountable UI work.

@@ -12,7 +12,7 @@ Accountable is a business management system: a sales CRM that will grow into a f
 
 The Dashboard opens first. Organizations, Contacts and Deals each have a searchable table and linked detail pages. Pipeline presents the same deals as ordered cards. A change in one view must appear in all affected views.
 
-The following requirements capture interview decisions Q1–Q49. See the [implementation specification](spec.md) for screen behavior and acceptance examples.
+The following requirements capture interview decisions Q1–Q49. See the [implementation specification](../../spec.md) for screen behavior and acceptance examples.
 
 ## Dashboard and reporting
 
@@ -64,7 +64,7 @@ The following requirements capture interview decisions Q1–Q49. See the [implem
 
 ## Presentation, sample data and operation
 
-- **Q40–41** — Use light mode on laptop and desktop screens. The [brand guidelines](../.agents/skills/brand/SKILL.md) take precedence over general design guidance. Use English and US formatting throughout, for example `Dec 27, 2026` and `$12,345.67`.
+- **Q40–41** — Use light mode on laptop and desktop screens. The [brand guidelines](../../../.agents/skills/brand/SKILL.md) take precedence over general design guidance. Use English and US formatting throughout, for example `Dec 27, 2026` and `$12,345.67`.
 - **Q42–43** — Seed 20 organizations, 50 contacts, 40 deals and 100 activities. Cover multiple industries, all statuses and stages, past wins and losses, future closes, late deals and upcoming and overdue follow-ups. Calculate dates relative to first initialization or explicit reset. Preserve existing data on ordinary launches.
 - **Q44** — Before replacing all data, `npm run seed` must warn about data loss and require explicit terminal confirmation.
 - **Q45** — Once both services are ready, `npm run dev` opens the dashboard in the default browser and prints the local URL in the terminal. Support macOS, Linux and Windows.
@@ -76,8 +76,8 @@ The following requirements capture interview decisions Q1–Q49. See the [implem
 
 ## Constraints
 
-- Follow the [technology stack](TECH_STACK.md). The React frontend uses the local FastAPI JSON API. The backend persists changes to a SQLite file and seeds a new database once.
-- Run the root npm scripts described in [project status](STATUS.md).
+- Follow the [technology stack](../../TECH_STACK.md). The React frontend uses the local FastAPI JSON API. The backend persists changes to a SQLite file and seeds a new database once.
+- Run the root npm scripts described in [project status](../../STATUS.md).
 - It runs locally with one documented command that works on Mac, Linux and Windows, and needs no internet connection to use.
 - Every change is kept: it's still there after a browser refresh, and every time the app starts it shows every change made before.
 - One documented command resets the data to the sample data, to start again from scratch.
