@@ -2,6 +2,10 @@
 
 The local CRM implements [milestones 1–7 of the MVP plan](changes/mvp/plan.md) and is described in the [product specification](spec.md). The dashboard, pipeline, record tables, detail pages and timelines share one SQLite database. Cross-platform release verification remains open.
 
+## Dark mode
+
+The [theme toggle and reload persistence](changes/dark-mode/plan.md) are implemented. The toggle works during loading and workspace failures. Browser tests cover dark-mode contrast for workspace and Pipeline errors and the Pipeline's keyboard move controls.
+
 ## Branch review · December 27, 2026
 
 All seven findings were fixed and covered by regression tests on Linux.

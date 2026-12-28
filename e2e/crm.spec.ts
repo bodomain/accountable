@@ -1,6 +1,6 @@
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 const errors: string[] = [];
 test.beforeEach(({ page }) => {
   errors.length = 0;
@@ -16,6 +16,28 @@ const button = (p: Page, name: string) =>
 async function save(p: Page) {
   await button(p, "Save").click();
   await expect(p.getByRole("dialog")).toHaveCount(0);
+}
+
+function luminance(color: string) {
+  const [red, green, blue] = color.match(/\d+(?:\.\d+)?/g)!.map((value) => {
+    const channel = Number(value) / 255;
+    return channel <= 0.04045
+      ? channel / 12.92
+      : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+
+async function expectReadable(text: Locator, surface = text) {
+  const foreground = await text.evaluate((el) => getComputedStyle(el).color);
+  const background = await surface.evaluate(
+    (el) => getComputedStyle(el).backgroundColor,
+  );
+  const a = luminance(foreground);
+  const b = luminance(background);
+  expect(
+    (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05),
+  ).toBeGreaterThanOrEqual(4.5);
 }
 
 test("dark mode defaults to light and restores both choices after reload", async ({
@@ -160,7 +182,12 @@ test("board creation, override, ordering, rollback and retry", async ({
   await p.getByLabel("Probability").fill("33");
   await save(p);
   await p.getByRole("link", { name: "Pipeline" }).click();
+  await button(p, "Dark mode").click();
   await button(p, "Move Browser pilot").press("Enter");
+  await expectReadable(p.getByText(/^Move deal/));
+  await expectReadable(p.getByLabel("Destination"));
+  await expectReadable(p.getByLabel("Position"));
+  await expectReadable(button(p, "Cancel"));
   await p.getByLabel("Position").selectOption("2");
   await button(p, "Move here").click();
   await expect(p.getByRole("status")).toHaveText("Deal moved");
@@ -173,6 +200,9 @@ test("board creation, override, ordering, rollback and retry", async ({
   await p.getByLabel("Destination").selectOption("Negotiation");
   await button(p, "Move here").click();
   await expect(button(p, "Retry")).toBeVisible();
+  await expectReadable(p.getByRole("alert"), p.locator("html"));
+  await expectReadable(button(p, "Retry"));
+  await expectReadable(button(p, "Dismiss"));
   await expect(card).toContainText("33%");
   await button(p, "Retry").click();
   await expect(p.locator("#Negotiation .card").first()).toContainText("75%");
@@ -288,16 +318,23 @@ test("loading, unavailable service and empty collection", async ({
   await p.route("**/api/organizations", (route) => route.abort(), { times: 1 });
   await p.goto("/organizations");
   await expect(button(p, "Retry")).toBeVisible();
+  const toggle = button(p, "Dark mode");
+  await toggle.press("Enter");
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await expectReadable(p.getByRole("alert"), p.locator("html"));
+  await expectReadable(button(p, "Retry"));
   await p.route(
     "**/api/organizations",
     async (route) => {
       await expect(p.getByText("Loading workspace…")).toBeVisible();
+      await expect(toggle).toBeVisible();
       await route.fulfill({ json: { items: [], total: 0 } });
     },
     { times: 1 },
   );
   await button(p, "Retry").click();
   await expect(button(p, "Create organization")).toBeVisible();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
 });
 
 test("dashboard ring opens the selected stage", async ({ page: p }) => {

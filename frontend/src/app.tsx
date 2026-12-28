@@ -14,7 +14,6 @@ import {
   api,
   Context,
   date,
-  useCRM,
   read,
   resources,
   singular,
@@ -52,24 +51,28 @@ type Theme = "light" | "dark";
 
 function WorkspaceHeader({
   route,
+  data,
   record,
   darkMode,
+  edit,
   toggleTheme,
 }: {
   route: Route;
+  data?: Data;
   record?: Row;
   darkMode: boolean;
+  edit: (kind: List, row?: Row) => void;
   toggleTheme: () => void;
 }) {
   const { section, id, kind } = route;
-  const { data, edit } = useCRM();
+  const recordName = record?.name || (data ? "Record unavailable" : undefined);
   return (
     <header>
       <h1>
         {id ? (
           <>
-            <Link to={"/" + kind}>{sections[resources.indexOf(kind) + 1]}</Link>{" "}
-            / {record?.name || "Record unavailable"}
+            <Link to={"/" + kind}>{sections[resources.indexOf(kind) + 1]}</Link>
+            {recordName && <> / {recordName}</>}
           </>
         ) : section ? (
           section[0].toUpperCase() + section.slice(1)
@@ -77,7 +80,7 @@ function WorkspaceHeader({
           "Dashboard"
         )}
       </h1>
-      {!id && (
+      {!id && data && (
         <>
           <small>
             <CalendarDays />
@@ -208,8 +211,16 @@ export function App({ initialTheme = "light" }: { initialTheme?: Theme }) {
         <span className="avatar">JM</span>
       </aside>
       <main>
+        <WorkspaceHeader
+          route={route}
+          data={data}
+          record={record}
+          darkMode={theme === "dark"}
+          edit={edit}
+          toggleTheme={toggleTheme}
+        />
         {error && (
-          <p role="alert">
+          <p className="page-alert" role="alert">
             Unable to load records. <button onClick={refresh}>Retry</button>
           </p>
         )}
@@ -224,12 +235,6 @@ export function App({ initialTheme = "light" }: { initialTheme?: Theme }) {
               notify,
             }}
           >
-            <WorkspaceHeader
-              route={route}
-              record={record}
-              darkMode={theme === "dark"}
-              toggleTheme={toggleTheme}
-            />
             <WorkspaceView route={route} record={record} />
             {editor && (
               <Drawer {...editor} close={() => setEditor(undefined)} />

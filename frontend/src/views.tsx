@@ -324,7 +324,7 @@ export function Board() {
     <>
       <Summary rows={rows} />
       {failed && (
-        <p role="alert">
+        <p className="page-alert" role="alert">
           Move failed. Previous order restored.{" "}
           <button onClick={() => move(failed, true)}>Retry</button>{" "}
           <button onClick={() => setFailed(undefined)}>Dismiss</button>
