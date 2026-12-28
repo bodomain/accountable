@@ -30,6 +30,8 @@ Install Node.js 26 (24+ supported), npm, Python 3.12 and uv. Run `npm ci` and `u
 | `npm run format`      | Apply Prettier in the frontend and Ruff formatting in the backend.                                                                                                                                       |
 | `npm run build`       | Type-check the frontend and build it in `frontend/dist/`.                                                                                                                                                |
 
+GitHub Actions runs the `check` job on every branch push. It scans Git history for secrets first, then runs `npm run check:quick`.
+
 FastAPI initializes `accountable.sqlite3` in the repository root once with 20 organizations, 50 contacts, 40 deals and 100 manual activities. Dates are relative to initialization or reset. Restarting preserves edits and deletions, even after deleting every record. The API uses integer cents for dollar amounts. Tables search, sort and paginate locally over complete collections.
 
 ## Verification · December 27, 2026

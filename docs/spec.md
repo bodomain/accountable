@@ -161,6 +161,8 @@ Generate initial stage entries and subsequent transitions separately from the 10
 
 ## Acceptance checks
 
+On every branch push, GitHub Actions scans the full Git history for secrets before setting up Node.js and uv and running `npm run check:quick`.
+
 Run `npm test` from the repository root with no services running. Run all suites and return a nonzero exit code if any suite fails.
 
 - Use Vitest for frontend units including form validation, date grouping and board rollback.
