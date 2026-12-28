@@ -26,6 +26,10 @@ After `npm ci` and `uv sync --locked`, run `npm run check` from the repository r
 - `npm run check:quick` runs the same checks and unit tests without Playwright. Both commands require at least 80% coverage in each language.
 - `npm run format` fixes frontend and backend formatting.
 
+## Deploy
+
+- Follow [docs/IMPROVE.md](docs/IMPROVE.md) after the review fixes and before the merge.
+
 ## Hooks
 
 - Run `npm exec -- lefthook install` after installing dependencies. Pre-commit formats and restages staged files, checks frontend and backend lint and types, and scans staged changes with Gitleaks.

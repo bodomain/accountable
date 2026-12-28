@@ -1,0 +1,59 @@
+[33mcommit 46d44ff0354409cc046224f3eb2c6f59b43d2dae[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmake-it-fail[m[33m)[m
+Author: bodomain <schwobotech@gmail.com>
+Date:   Mon Dec 28 14:21:29 2026 +0100
+
+    more fake
+
+[33mcommit 1cdc3585d829497285f6d074c9c6ab8ed4aa3ceb[m
+Author: bodomain <schwobotech@gmail.com>
+Date:   Mon Dec 28 14:21:17 2026 +0100
+
+    more fake
+
+[33mcommit aab39dd66a52062c4d3d8bdf11e2aace16f7ed4c[m
+Author: bodomain <schwobotech@gmail.com>
+Date:   Mon Dec 28 14:06:19 2026 +0100
+
+    anothe fake key
+
+[33mcommit 6a27addb54c183d295ad64ddcf99494f1f56c102[m
+Author: bodomain <schwobotech@gmail.com>
+Date:   Mon Dec 28 14:04:34 2026 +0100
+
+    Fake key
+
+[33mcommit cc93e54f632cd4b7c75dfce6e6c92691e06e2762[m[33m ([m[1;31morigin/harness[m[33m, [m[1;32mharness[m[33m)[m
+Author: bodomain <schwobotech@gmail.com>
+Date:   Mon Dec 28 11:55:03 2026 +0100
+
+    harness; ci
+
+[33mcommit 3e5c1fa888ea2d93ebe0f4ffc72908a44dd63dae[m
+Author: bodomain <schwobotech@gmail.com>
+Date:   Mon Dec 28 11:44:17 2026 +0100
+
+    Harness: hooks
+
+[33mcommit be25f7cf0ea2a441646bda83d58c1d587657027b[m
+Author: bodomain <schwobotech@gmail.com>
+Date:   Mon Dec 28 09:02:23 2026 +0100
+
+    Harness: coding standards
+
+[33mcommit 76491f2eb8d706cf84137ce7f9628965c924cca2[m
+Author: bodomain <schwobotech@gmail.com>
+Date:   Mon Dec 28 09:00:54 2026 +0100
+
+    Reference coding standards in agent and review guidance
+
+[33mcommit 723bcfa44adadee604faed00bb750ac61ce798ec[m
+Author: bodomain <schwobotech@gmail.com>
+Date:   Mon Dec 28 08:46:12 2026 +0100
+
+    Reorganize product and branch change documentation
+
+[33mcommit d3004e37271cf44c23bea60d4504e9173e7512b5[m[33m ([m[1;32mmvp[m[33m, [m[1;32mmain[m[33m)[m
+Author: bodomain <schwobotech@gmail.com>
+Date:   Sun Dec 27 20:02:39 2026 +0100
+
+    deploy
