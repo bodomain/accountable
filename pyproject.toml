@@ -5,8 +5,12 @@ description = "A sales CRM that runs on your own computer"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "alembic>=1.20.1",
+    "cryptography>=51.0.1",
     "fastapi>=0.162.0",
+    "httpx>=0.28.1",
+    "psycopg[binary]>=3.3.11",
     "pydantic>=2.14.2",
+    "pyjwt>=2.15.1",
     "sqlalchemy>=2.1.6",
     "uvicorn>=0.54.0",
 ]
@@ -26,7 +30,6 @@ filterwarnings = ["ignore:Using `httpx` with"]
 
 [dependency-groups]
 dev = [
-    "httpx>=0.28.1",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
     "ruff>=0.17.3",

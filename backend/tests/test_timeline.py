@@ -180,7 +180,15 @@ def test_a_timeline_can_be_read_to_the_end_however_long_it_is(api, make, kind):
     contact = make.contact(organization_id=organization)
     deal = make.deal(organization_id=organization, main_contact_id=contact)
     rows = [
-        {"type": "note", "deal_id": deal, "contact_id": None, "description": f"Entry {number}", "occurred_at": NOW}
+        {
+            "type": "note",
+            "deal_id": deal,
+            "contact_id": None,
+            "description": f"Entry {number}",
+            "occurred_at": NOW,
+            "created_by": "Test User",
+            "updated_by": "Test User",
+        }
         for number in range(620)
     ]
     with db.writing() as conn:
@@ -196,3 +204,15 @@ def test_a_timeline_can_be_read_to_the_end_however_long_it_is(api, make, kind):
     assert reply["total"] == 620
     assert len(seen) == 620
     assert len(set(seen)) == 620
+
+
+def test_activity_entries_show_who_added_them_and_stage_changes_do_not(api, make):
+    deal = make.deal()
+    api.post("/api/activities", json={"deal_id": deal, "description": "Called them"})
+    api.post(f"/api/deals/{deal}/move", json={"stage": "qualified"})
+
+    found = entries(api, f"/api/deals/{deal}")
+    activity = next(entry for entry in found if entry["kind"] == "activity")
+    change = next(entry for entry in found if entry["kind"] == "stage_change")
+    assert activity["created_by"] == "Test User"
+    assert change.get("created_by") is None

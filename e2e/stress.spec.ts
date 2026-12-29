@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 
 import { expect, test } from "./fixtures";
+import { TEST_AUTH } from "../scripts/test-plan.mjs";
 import { card, column, fillToLimits } from "./helpers";
 
 test.beforeAll(fillToLimits);
@@ -19,15 +20,15 @@ function median(readings: number[]) {
 test("the dashboard's data arrives in under 200ms", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByTestId("revenue-this-month")).toBeVisible();
-  const readings = await page.evaluate(async () => {
+  const readings = await page.evaluate(async (token) => {
     const times: number[] = [];
     for (let reading = 0; reading < 5; reading += 1) {
       const start = performance.now();
-      await (await fetch("/api/dashboard")).json();
+      await (await fetch("/api/dashboard", { headers: { Authorization: `Bearer ${token}` } })).json();
       times.push(performance.now() - start);
     }
     return times;
-  });
+  }, TEST_AUTH.token);
   console.log(`Dashboard data: ${median(readings).toFixed(1)}ms`);
   expect(median(readings)).toBeLessThan(200);
 });
@@ -54,7 +55,7 @@ for (const [name, path] of [
 
 async function keystrokeTime(page: Page, text: string) {
   return page.evaluate(async (value) => {
-    const input = document.querySelector<HTMLInputElement>('input[type="search"]')!;
+    const input = document.querySelector<HTMLInputElement>('input[aria-label="Search contacts"]')!;
     const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
     const before = document.querySelector("tbody")?.textContent;
     const start = performance.now();
@@ -76,6 +77,31 @@ test("a search keystroke updates within 100ms", async ({ page }) => {
   for (const text of ["7", "71", "712", "71", "7"]) readings.push(await keystrokeTime(page, text));
   console.log(`Search keystroke: ${median(readings).toFixed(1)}ms`);
   expect(median(readings)).toBeLessThan(100);
+});
+
+test("top-bar search shows results within 200ms", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByTestId("summary")).toBeVisible();
+  const readings = await page.evaluate(async () => {
+    const input = document.querySelector<HTMLInputElement>('input[role="combobox"]')!;
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+    const times: number[] = [];
+    for (const value of ["contact 0712", "contact 0713", "contact 0714", "contact 0715", "contact 0716"]) {
+      const before = document.querySelector('[role="option"]')?.textContent ?? "";
+      const start = performance.now();
+      setValue.call(input, value);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      while ((document.querySelector('[role="option"]')?.textContent ?? "") === before) {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        if (performance.now() - start > 2000) break;
+      }
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      times.push(performance.now() - start);
+    }
+    return times;
+  });
+  console.log(`Top-bar search: ${median(readings).toFixed(1)}ms`);
+  expect(median(readings)).toBeLessThan(200);
 });
 
 test("typing at full speed loses no characters", async ({ page }) => {

@@ -95,6 +95,13 @@ export function Deals() {
           </span>
         ),
       },
+      {
+        id: "created_by",
+        header: "Added by",
+        value: (row) => row.created_by,
+        searchable: true,
+        width: "w-[140px]",
+      },
     ],
     [today],
   );

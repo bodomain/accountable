@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-export type ApiErrorKind = "fields" | "missing" | "connection" | "server";
+export type ApiErrorKind = "fields" | "missing" | "connection" | "server" | "unauthorized";
 
 export class ApiError extends Error {
   readonly kind: ApiErrorKind;
@@ -15,6 +15,28 @@ export class ApiError extends Error {
 }
 
 export const CONNECTION_MESSAGE = "Can't reach Accountable. Check that it's still running.";
+
+export type AccountableConfig = {
+  supabaseUrl: string;
+  supabasePublishableKey: string;
+  testAuth: boolean;
+  testToken?: string;
+};
+
+export type TokenGetter = () => string | null | undefined | Promise<string | null | undefined>;
+
+let tokenGetter: TokenGetter | null = null;
+let unauthorizedHandler: (() => void) | null = null;
+
+/** lib/auth.ts registers how to get the current access token. */
+export function setTokenGetter(getter: TokenGetter | null) {
+  tokenGetter = getter;
+}
+
+/** lib/auth.ts registers what to do when the backend refuses a token with 401. */
+export function setUnauthorizedHandler(handler: (() => void) | null) {
+  unauthorizedHandler = handler;
+}
 
 let connectionLost = false;
 const listeners = new Set<() => void>();
@@ -63,12 +85,73 @@ function loseConnection(): never {
   throw new ApiError("connection", CONNECTION_MESSAGE);
 }
 
+function parseConfigScript(text: string): AccountableConfig | null {
+  const match = /window\.AccountableConfig\s*=\s*([\s\S]*?)\s*;?\s*$/.exec(text.trim());
+  if (!match) return null;
+  try {
+    const value: unknown = JSON.parse(match[1]);
+    if (typeof value !== "object" || value === null) return null;
+    const record = value as Record<string, unknown>;
+    if (
+      typeof record.supabaseUrl !== "string" ||
+      typeof record.supabasePublishableKey !== "string" ||
+      typeof record.testAuth !== "boolean"
+    ) {
+      return null;
+    }
+    if (record.testToken !== undefined && typeof record.testToken !== "string") return null;
+    return {
+      supabaseUrl: record.supabaseUrl,
+      supabasePublishableKey: record.supabasePublishableKey,
+      testAuth: record.testAuth,
+      ...(typeof record.testToken === "string" ? { testToken: record.testToken } : {}),
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Loads the public config script through the one fetch path. */
+export async function loadConfig(): Promise<AccountableConfig> {
+  let reply: Response;
+  try {
+    reply = await fetch("/config.js", { cache: "no-store" });
+  } catch {
+    loseConnection();
+  }
+  if (!reply.ok) loseConnection();
+  let text: string;
+  try {
+    text = await reply.text();
+  } catch {
+    loseConnection();
+  }
+  const config = parseConfigScript(text);
+  if (!config) loseConnection();
+  setConnectionLost(false);
+  return config;
+}
+
+async function authorizationHeader() {
+  if (!tokenGetter) return undefined;
+  try {
+    const token = await tokenGetter();
+    return token ? `Bearer ${token}` : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 async function send(path: string, { method = "GET", body, signal }: Options): Promise<Response> {
+  const headers: Record<string, string> = {};
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const authorization = await authorizationHeader();
+  if (authorization) headers.Authorization = authorization;
   try {
     return await fetch(`/api${path}`, {
       method,
       signal,
-      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+      headers: Object.keys(headers).length ? headers : undefined,
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch (error) {
@@ -102,6 +185,7 @@ async function readErrorReply(reply: Response): Promise<ErrorReply> {
 }
 
 function errorFor(status: number, { detail, fields }: ErrorReply) {
+  if (status === 401) return new ApiError("unauthorized", detail ?? "Sign in to continue.");
   if (status === 404) return new ApiError("missing", detail ?? "That record no longer exists.");
   if (status === 422) return new ApiError("fields", detail ?? "Check the form.", fields ?? {});
   return new ApiError("server", detail ?? "Something went wrong.");
@@ -111,6 +195,11 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
   const reply = await send(path, options);
   if (isFromDevServer(reply)) loseConnection();
   setConnectionLost(false);
+  if (reply.status === 401) {
+    const error = errorFor(reply.status, await readErrorReply(reply));
+    unauthorizedHandler?.();
+    throw error;
+  }
   if (!reply.ok) throw errorFor(reply.status, await readErrorReply(reply));
   return (reply.status === 204 ? undefined : await reply.json()) as T;
 }

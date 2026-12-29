@@ -169,14 +169,20 @@ A third review of the `mvp` branch against `main` using `docs/REVIEW.md` found t
 
 ## Running Accountable
 
-This runs on your own computer, and nothing you enter leaves it.
+Accountable is shared on the web. Data lives in Supabase Postgres and people sign in with Supabase Auth using an email and password. There's no sign-up page: add people in Supabase's dashboard and turn sign-ups off in the project.
 
 ### Install two things, once
 
 1. **Node**, version 24 or later: get the LTS installer from <https://nodejs.org>.
 2. **uv**: follow the steps at <https://docs.astral.sh/uv/getting-started/installation/>.
 
-You'll also need Google Chrome, which is the one browser Accountable is tested with.
+You'll also need Google Chrome, which is the one browser Accountable is tested with, and a free Supabase project with its database connection string, project URL and publishable key.
+
+### Set up Supabase
+
+In the Supabase dashboard, create a project. In **Connect** copy the session pooler's connection string (port 5432) as `DATABASE_URL`, and copy the project URL and publishable key as `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. Put those three lines in a `.env` file in this folder. That file is git-ignored and is never committed or shown.
+
+Add each team member under **Authentication → Users** with an email and password. Turn off **Allow new users to sign up** in the Authentication settings. `uv run course/check_supabase.py` checks the three settings without printing any of them.
 
 ### Start it
 
@@ -186,17 +192,13 @@ Open a terminal in this folder and run:
 npm run dev
 ```
 
-The first time, this downloads what Accountable needs, so it takes a few minutes and needs an internet connection. After that it starts in seconds and works with no connection at all. When it's ready it prints an address:
+The first time, this downloads what Accountable needs, so it takes a few minutes and needs an internet connection. After that it starts in seconds; Accountable still needs the internet for Supabase. When it's ready it prints an address:
 
 ```
 Accountable is running at http://localhost:5173
 ```
 
-Open that address in Chrome. Keep the terminal window open while you use Accountable.
-
-If it says a port is in use, Accountable is probably already running in another window.
-
-The moon button at the top right, beside the date, switches to dark mode, and the sun switches back. This browser remembers your choice.
+Open that address in Chrome, sign in, and keep the terminal window open while you use Accountable. If it says a port is in use, Accountable is probably already running in another window. If a setting is missing, it names the one to add to `.env`.
 
 ### Stop it
 
@@ -204,25 +206,40 @@ Click on the terminal window and press Ctrl+C.
 
 ### Start again from the sample data, or start with your own
 
-Accountable comes with made-up sample data so you can look around.
+Accountable comes with made-up sample data so you can look around. The sample records show "Sample data" as who added and last changed them.
 
-- `npm run seed` replaces everything with fresh sample data.
+- `npm run seed` replaces everything in `DATABASE_URL` with fresh sample data.
 - `npm run empty` removes everything, so you can type in your own records.
 
-Both tell you what will be lost and only go ahead if you type `yes`. Both are safe with the app running: refresh the browser to see the result.
+Both tell you what will be lost and only go ahead if you type `yes`. Both are safe with the app running: refresh the browser to see the result. A new database gets sample data once, after its migrations run; an emptied database stays empty.
 
 ### Back up your data
 
-Everything lives in one file, `data/accountable.db`. Copy that file somewhere safe to back it up. There's no undo, and nothing is backed up for you, so if the file is lost or this folder is deleted, your records go with it.
+There are no backups or export in Accountable. Everything lives in the Supabase Postgres database in your Supabase project. Use Supabase's own dashboard tools to keep a copy if you need one. The old local `data/accountable.db` file isn't used or moved to Supabase. There's no undo, and if the Supabase project is deleted or you lose access to it, the records go with it.
+
+### Deploy to Render
+
+`render.yaml` describes one free Render web service: it builds the frontend, syncs the backend, starts FastAPI serving the built frontend, the API and `/config.js`, and runs migrations when it starts. Enter `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in Render's settings; they aren't in `render.yaml`. Leave the branch unset when creating the Blueprint so Render deploys the branch you choose, and turn on deploying after CI passes.
 
 ### Not yet proven
 
-Accountable has only been used on a Mac. It's built to work the same on Windows and Linux. All its checks and tests also pass on Ubuntu Linux, which CI uses, but nobody has used it there yet, or tried Windows at all. Safari and Firefox may work, but only Chrome is checked.
+Accountable has only been run on a Mac and Linux. It's built to work the same on Windows but nobody has used it there yet. Safari and Firefox may work, but only Chrome is checked.
 
 ## Running the tests
 
-`npm run check` runs the code checks and then `npm test`. `npm test` runs the type checks and every test: backend, frontend and end-to-end. It takes about two minutes on a 10-core Mac, and ends with a short summary. It keeps going if one part fails, names what failed at the end, and exits with an error. A leftover `.only` in a test also counts as a failure, because it would quietly skip other tests. It uses its own temporary databases, so it never touches your data.
+`npm run check` runs the code checks and then `npm test`. `npm test` runs the type checks and every test: backend, frontend and end-to-end. It takes about two minutes on a 10-core machine, and ends with a short summary. It keeps going if one part fails, names what failed at the end, and exits with an error. A leftover `.only` in a test also counts as a failure, because it would quietly skip other tests. It uses its own temporary SQLite databases and the test-only auth mode, so it never touches your data or Supabase and passes with or without the settings in `.env`.
 
 The end-to-end tests run side by side, using a number of workers chosen from your computer's cores and memory, so a smaller computer runs fewer at once and takes longer. To set the number yourself, for example while the computer is busy, run `ACCOUNTABLE_TEST_WORKERS=2 npm test`. The speed tests always run last and alone, so their timings are fair.
 
 Each run leaves a report of the end-to-end tests, with a screenshot of each failure. `npx playwright show-report playwright-report/main` opens it, and `playwright-report/speed` has the speed tests'. When `npm run check` fails in CI, the run on GitHub keeps the same report.
+
+## Multi-user change
+
+Built following `docs/changes/multi-user/plan.md`, in phases:
+
+- **Phase 1, database, sign-in and attribution:** settings from the environment or the repo-root `.env`, Supabase Postgres through `psycopg` and SQLAlchemy Core, migration `0003` with attribution columns, a null-safe `"Unknown"` backfill and Postgres row-level security with no policies on every app table, test-only auth mode, Supabase JWT checking against cached signing keys, `/config.js`, static serving of `frontend/dist`, the sign-in screen and auth gate, attribution fields and display, and end-to-end accounts and security checks.
+- **Phase 2, search:** `GET /api/search` matching names with `lower(...) LIKE` and escaped `%` and `_`, capped at 10 per kind and grouped in the reply; the top-bar `SearchBox` with grouped results, keyboard navigation, stale-reply handling and outside/Escape closing.
+- **Phase 3, user menu and theme:** the theme choice `light`, `dark` or `system` with System as the default, live device changes and the same resolution in the inline `index.html` script and `lib/mode.ts`; `UserMenu` under the initials with name, email, theme choices, current mark and Sign out; the old mode button removed.
+- **Phase 4, deployment and finish:** `render.yaml`, build and deploy instructions, and the superseded local SQLite run and backup instructions rewritten for Supabase and Render.
+
+No spec corrections were needed beyond the spec already on this branch. `npm run check` covers the new unit and end-to-end tests, keeps the existing ones signed in through the test-only fixture, and never touches Supabase.

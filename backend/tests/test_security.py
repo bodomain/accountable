@@ -1,17 +1,24 @@
 import pytest
 from accountable.main import app
+from conftest import TEST_TOKEN
 from fastapi.testclient import TestClient
 
 LOCAL = "http://localhost"
+SIGNED_IN = {"Authorization": f"Bearer {TEST_TOKEN}"}
 
 
 def client(base_url: str = LOCAL) -> TestClient:
-    return TestClient(app, base_url=base_url)
+    return TestClient(app, base_url=base_url, headers=SIGNED_IN)
 
 
 def test_local_hosts_are_accepted():
     assert client("http://localhost").get("/api/meta").status_code == 200
     assert client("http://127.0.0.1").get("/api/meta").status_code == 200
+
+
+def test_the_render_host_is_accepted(monkeypatch):
+    monkeypatch.setenv("RENDER_EXTERNAL_HOSTNAME", "accountable.onrender.com")
+    assert client("https://accountable.onrender.com").get("/api/meta").status_code == 200
 
 
 def test_a_wrong_host_is_refused():
@@ -63,3 +70,27 @@ def test_a_website_that_could_run_something_is_refused_when_adding_and_editing(a
 def test_a_website_with_hidden_characters_can_only_end_up_as_a_web_address(api, website):
     reply = api.post("/api/organizations", json={"name": "Acme", "website": website})
     assert reply.status_code == 422 or reply.json()["website"].startswith(("http://", "https://"))
+
+
+def test_the_config_script_exposes_only_public_values():
+    reply = TestClient(app, base_url=LOCAL).get("/config.js")
+    assert reply.status_code == 200
+    script = reply.text
+    assert "accountable-test-token" in script
+    assert '"testAuth": true' in script
+    assert '"supabaseUrl": ""' in script
+    assert '"supabasePublishableKey": ""' in script
+    assert "DATABASE_URL" not in script
+    assert "postgres" not in script
+
+
+def test_production_rejects_the_fixed_test_token(monkeypatch):
+    monkeypatch.delenv("ACCOUNTABLE_TEST_AUTH")
+    reply = TestClient(app, base_url=LOCAL).get("/api/meta", headers=SIGNED_IN)
+    assert reply.status_code == 401
+
+
+def test_the_test_token_must_match(api):
+    assert api.get("/api/meta", headers={"Authorization": "Bearer something-else"}).status_code == 401
+    assert api.get("/api/meta", headers={"Authorization": ""}).status_code == 401
+    assert api.get("/api/meta", headers={"Authorization": "Basic abc"}).status_code == 401

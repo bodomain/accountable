@@ -7,13 +7,14 @@ import { fileURLToPath } from "node:url";
 
 import type { APIRequestContext, Page } from "@playwright/test";
 
-import { stackFor } from "../scripts/test-plan.mjs";
+import { TEST_AUTH, stackFor, testEnvironment } from "../scripts/test-plan.mjs";
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 /** This Playwright worker's own servers and database. */
 export const stack = stackFor(Number(process.env.TEST_PARALLEL_INDEX ?? 0), process.env.ACCOUNTABLE_DB!);
-const stackEnv = { ...process.env, ACCOUNTABLE_DB: stack.database };
+export const AUTH_HEADERS = { Authorization: `Bearer ${TEST_AUTH.token}` };
+const stackEnv = { ...testEnvironment(), ACCOUNTABLE_DB: stack.database };
 
 export const API = "/api";
 
@@ -43,7 +44,7 @@ export function isoDay(offsetDays = 0) {
 }
 
 async function post<T>(request: APIRequestContext, route: string, data: unknown): Promise<T> {
-  const reply = await request.post(`${API}${route}`, { data });
+  const reply = await request.post(`${API}${route}`, { data, headers: AUTH_HEADERS });
   if (!reply.ok()) throw new Error(`POST ${route} failed: ${reply.status()} ${await reply.text()}`);
   return reply.json();
 }
@@ -91,7 +92,7 @@ export async function addLinkedDeal(request: APIRequestContext, name: string, de
 }
 
 export async function chooseInPicker(page: Page, label: string, name: string) {
-  await page.getByRole("combobox", { name: label }).click();
+  await page.getByRole("combobox", { name: label, exact: true }).click();
   await page
     .getByRole("dialog")
     .last()
@@ -174,7 +175,7 @@ export function makeCopyFolder() {
 
 export function copyEnv(database: string, extra: Record<string, string> = {}) {
   return {
-    ...process.env,
+    ...testEnvironment(),
     ACCOUNTABLE_DB: database,
     ACCOUNTABLE_WEB_PORT: String(COPY_WEB_PORT),
     ACCOUNTABLE_API_PORT: String(COPY_API_PORT),

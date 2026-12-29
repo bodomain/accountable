@@ -25,12 +25,44 @@ def test_db_never_imports_crm():
     assert "crm" not in (PACKAGE / "db.py").read_text()
 
 
+RLS_MIGRATION = "migrations/versions/0003_multi_user.py"
+RLS_STATEMENT = 'op.execute(f"ALTER TABLE {table} ENABLE ROW LEVEL SECURITY")'
+
+
+def raw_sql_problems(source: str, relative: str) -> list[str]:
+    """Raw SQL is refused everywhere except the one RLS statement in migration 0003."""
+    checked = source
+    if relative == RLS_MIGRATION:
+        checked = checked.replace(RLS_STATEMENT, "")
+    problems = []
+    if "exec_driver_sql" in checked:
+        problems.append("exec_driver_sql")
+    if re.search(r"\bop\.execute\s*\(", checked):
+        problems.append("op.execute")
+    if re.search(r"\btext\s*\(", checked) or re.search(r"\bfrom sqlalchemy import [^\n]*\btext\b", checked):
+        problems.append("text")
+    if re.search(r"""CheckConstraint\(\s*['"]""", checked):
+        problems.append("CheckConstraint")
+    return problems
+
+
 def test_there_is_no_raw_sql():
     for path in sources():
-        text = path.read_text()
-        assert "exec_driver_sql" not in text, path
-        assert not re.search(r"\bfrom sqlalchemy import [^\n]*\btext\b", text), path
-        assert not re.search(r"""CheckConstraint\(\s*['"]""", text), path
+        relative = path.relative_to(PACKAGE).as_posix()
+        assert raw_sql_problems(path.read_text(), relative) == [], path
+
+
+def test_the_only_raw_sql_is_the_rls_statement():
+    migration = (PACKAGE / RLS_MIGRATION).read_text()
+    assert RLS_STATEMENT in migration
+    for sample in (
+        'op.execute("DELETE FROM organizations")',
+        'sa.text("SELECT 1")',
+        'text("SELECT 1")',
+        'connection.exec_driver_sql("SELECT 1")',
+        'sa.CheckConstraint("value > 0")',
+    ):
+        assert raw_sql_problems(sample, "other.py")
 
 
 def test_sqlite_specific_code_stays_in_db():

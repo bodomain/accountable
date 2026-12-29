@@ -7,6 +7,7 @@ from accountable import db
 from accountable.crm import schemas
 from accountable.crm.routers import dashboard
 from accountable.main import app
+from conftest import TEST_TOKEN
 from fastapi.testclient import TestClient
 
 LOCAL = "http://localhost"
@@ -16,6 +17,7 @@ SIMPLE_TYPES = ["text/plain", "application/x-www-form-urlencoded", "multipart/fo
 OPEN_ORIGINS = ["http://localhost:3000", "http://127.0.0.1:3000", "https://evil.example", "null"]
 
 ROUTES = sorted((method.upper(), path) for path, operations in app.openapi()["paths"].items() for method in operations)
+API_ROUTES = [(method, path) for method, path in ROUTES if path.startswith("/api")]
 WRITES = [(method, path) for method, path in ROUTES if method in ("POST", "PATCH")]
 RECORD_ROUTES = [(method, path) for method, path in ROUTES if "{" in path]
 READS = [path for method, path in ROUTES if method == "GET" and "{" not in path]
@@ -27,10 +29,34 @@ def with_id(path: str, value: object) -> str:
     return f"{path[:start]}{value}{path[end + 1 :]}"
 
 
+SIGNED_IN = {"Authorization": f"Bearer {TEST_TOKEN}"}
+
+
 @pytest.fixture
 def client(api) -> TestClient:
-    """Answers the way the real server does, so a crash shows up as a 500 reply."""
+    """Answers the way the real server does, signed in, so a crash shows up as a 500 reply."""
+    return TestClient(app, base_url=LOCAL, raise_server_exceptions=False, headers=SIGNED_IN)
+
+
+@pytest.fixture
+def signed_out() -> TestClient:
     return TestClient(app, base_url=LOCAL, raise_server_exceptions=False)
+
+
+@pytest.mark.parametrize("method, path", API_ROUTES)
+def test_every_api_route_refuses_signed_out_requests(signed_out, method, path):
+    target = with_id(path, 1) if "{" in path else path
+    reply = signed_out.request(
+        method, target, json={}, headers={"content-type": "application/json"} if method != "GET" else {}
+    )
+    assert reply.status_code == 401
+    assert "detail" in reply.json()
+
+
+def test_config_script_is_public_and_outside_api(signed_out):
+    reply = signed_out.get("/config.js")
+    assert reply.status_code == 200
+    assert "AccountableConfig" in reply.text
 
 
 def test_the_routes_were_found():

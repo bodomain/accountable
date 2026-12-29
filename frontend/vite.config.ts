@@ -19,7 +19,7 @@ export default defineConfig({
     // the whole repo, database included.
     cors: false,
     fs: { allow: [".", "../node_modules", cacheDir] },
-    proxy: { "/api": `http://127.0.0.1:${apiPort}` },
+    proxy: { "/api": `http://127.0.0.1:${apiPort}`, "/config.js": `http://127.0.0.1:${apiPort}` },
   },
   // Listed up front, or Vite finds them during a first visit and reloads the page.
   optimizeDeps: {
@@ -41,10 +41,14 @@ export default defineConfig({
       "date-fns",
       "sonner",
       "lucide-react",
+      "@supabase/supabase-js",
     ],
   },
   test: {
     environment: "jsdom",
+    // Keep coverage workers within this machine's memory, so the heavier table and
+    // timeline tests don't starve each other under coverage.
+    maxWorkers: 4,
     include: ["src/**/*.test.{ts,tsx}", "../scripts/*.test.mjs"],
     setupFiles: ["src/test-setup.ts"],
     restoreMocks: true,

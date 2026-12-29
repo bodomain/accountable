@@ -80,13 +80,16 @@ describe("the top bar", () => {
   });
 
   it.each(["/", "/organizations", "/contacts", "/deals", "/pipeline", "/deals/7"])(
-    "has the mode button just before the date at %s",
+    "has the search box and user menu just before the date at %s",
     (path) => {
       openAt(path);
       const bar = within(screen.getByRole("banner"));
-      const modeButton = bar.getByRole("button", { name: "Switch to dark mode" });
-      expect(modeButton.nextElementSibling?.textContent).toBe("Oct 31, 2026");
-      expect(modeButton.nextElementSibling?.nextElementSibling).toBeNull();
+      expect(bar.getByRole("combobox", { name: "Search organizations, contacts and deals" })).toBeTruthy();
+      const menuButton = bar.getByRole("button", { name: "Account menu Test User" });
+      expect(bar.queryByRole("button", { name: /^Switch to (dark|light) mode$/ })).toBeNull();
+      const right = menuButton.parentElement!;
+      expect(right.nextElementSibling?.textContent).toBe("Oct 31, 2026");
+      expect(right.nextElementSibling?.nextElementSibling).toBeNull();
     },
   );
 

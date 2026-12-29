@@ -1,4 +1,6 @@
+from contextlib import nullcontext
 from datetime import date, datetime
+from types import SimpleNamespace
 
 import pytest
 from accountable import db
@@ -108,13 +110,30 @@ def test_every_table_is_set_never_to_reuse_an_id(database):
 
 
 RECORDS = (organizations, contacts, deals, activities, stage_changes)
+ATTRIBUTED = (organizations, contacts, deals, activities)
 WHEN = datetime(2026, 10, 31, 12, 0)
 
 
-def everything() -> dict[str, list[tuple]]:
+def everything() -> dict[str, list[dict]]:
     with db.reading() as conn:
         return {
-            record.name: [tuple(row) for row in conn.execute(select(record).order_by(record.c.id))]
+            record.name: [dict(row._mapping) for row in conn.execute(select(record).order_by(record.c.id))]
+            for record in RECORDS
+        }
+
+
+def old_everything() -> dict[str, list[dict]]:
+    """The columns every table had before migration 0003."""
+    with db.reading() as conn:
+        return {
+            record.name: [
+                dict(row._mapping)
+                for row in conn.execute(
+                    select(
+                        *[column for column in record.columns if column.name not in ("created_by", "updated_by")]
+                    ).order_by(record.c.id)
+                )
+            ]
             for record in RECORDS
         }
 
@@ -125,26 +144,34 @@ def nothing(_conn) -> None:
 
 @pytest.fixture
 def older_database(tmp_path, monkeypatch):
-    """A database from before ids were kept, with every kind of link in it."""
+    """A database from before attribution and ids were kept, with every kind of link in it."""
     path = tmp_path / "older.db"
     monkeypatch.setenv("ACCOUNTABLE_DB", str(path))
     db.dispose()
     db._upgrade(path, "0001")
     with db.writing() as conn:
-        organization = insert_row(conn, organizations, name="Harbor & Pine")
-        contact = insert_row(conn, contacts, name="Sam Carter", status="lead", organization_id=organization)
-        deal = insert_row(
-            conn,
-            deals,
-            name="Annual support",
-            organization_id=organization,
-            main_contact_id=contact,
-            stage="proposal",
-            value=36000,
-            probability=40,
-            close_date=date(2026, 12, 18),
-            position=0,
-        )
+        organization = conn.execute(
+            insert(organizations).values(name="Harbor & Pine").returning(organizations.c.id)
+        ).scalar_one()
+        contact = conn.execute(
+            insert(contacts)
+            .values(name="Sam Carter", status="lead", organization_id=organization)
+            .returning(contacts.c.id)
+        ).scalar_one()
+        deal = conn.execute(
+            insert(deals)
+            .values(
+                name="Annual support",
+                organization_id=organization,
+                main_contact_id=contact,
+                stage="proposal",
+                value=36000,
+                probability=40,
+                close_date=date(2026, 12, 18),
+                position=0,
+            )
+            .returning(deals.c.id)
+        ).scalar_one()
         conn.execute(insert(stage_changes).values(deal_id=deal, from_stage="new", to_stage="proposal", changed_at=WHEN))
         conn.execute(
             insert(activities),
@@ -171,15 +198,21 @@ def older_database(tmp_path, monkeypatch):
 
 
 def test_upgrading_an_older_database_keeps_every_row_and_link(older_database):
-    before = everything()
+    before = old_everything()
     db.dispose()
 
     assert db.prepare_database(nothing) is False
 
     assert all(before.values())
-    assert everything() == before
+    assert old_everything() == before
     with db.reading() as conn:
         assert conn.exec_driver_sql("PRAGMA foreign_key_check").all() == []
+    upgraded = everything()
+    for record in ATTRIBUTED:
+        assert upgraded[record.name]
+        for row in upgraded[record.name]:
+            assert row["created_by"] == "Unknown"
+            assert row["updated_by"] == "Unknown"
 
 
 def test_an_upgraded_database_never_reuses_an_id(older_database):
@@ -201,14 +234,14 @@ def test_the_delete_rules_still_work_after_an_upgrade(older_database):
 
     with db.writing() as conn:
         conn.execute(delete(organizations))
-    assert everything()["contacts"][0][5] is None  # organization_id
-    assert everything()["deals"][0][2] is None  # organization_id
+    assert everything()["contacts"][0]["organization_id"] is None
+    assert everything()["deals"][0]["organization_id"] is None
 
     with db.writing() as conn:
         conn.execute(delete(contacts))
     after = everything()
-    assert after["deals"][0][3] is None  # main_contact_id
-    assert [row[4] for row in after["activities"]] == ["On the deal"]
+    assert after["deals"][0]["main_contact_id"] is None
+    assert [row["description"] for row in after["activities"]] == ["On the deal"]
 
     with db.writing() as conn:
         conn.execute(delete(deals))
@@ -217,7 +250,7 @@ def test_the_delete_rules_still_work_after_an_upgrade(older_database):
 
 
 def test_an_upgrade_that_stops_partway_changes_nothing(older_database, monkeypatch):
-    before = everything()
+    before = old_everything()
     db.dispose()
     real = op.batch_alter_table
     tables_reached = []
@@ -234,12 +267,83 @@ def test_an_upgrade_that_stops_partway_changes_nothing(older_database, monkeypat
             db.prepare_database(nothing)
 
     assert len(tables_reached) == 3
-    assert everything() == before
+    assert old_everything() == before
     assert not [name for name in inspect(db.engine()).get_table_names() if name.startswith("_alembic")]
     assert "AUTOINCREMENT" not in built_tables()["organizations"]
 
     # Nothing is left in the way of the next start.
     db.dispose()
     db.prepare_database(nothing)
-    assert everything() == before
+    assert old_everything() == before
     assert "AUTOINCREMENT" in built_tables()["stage_changes"]
+
+
+class FakeBatch:
+    def add_column(self, *_args, **_kwargs):
+        pass
+
+    def alter_column(self, *_args, **_kwargs):
+        pass
+
+    def drop_column(self, *_args, **_kwargs):
+        pass
+
+
+class FakeBind:
+    def __init__(self, dialect: str):
+        self.dialect = SimpleNamespace(name=dialect)
+
+    def execute(self, _statement):
+        return None
+
+
+class FakeOp:
+    def __init__(self, dialect: str):
+        self.bind = FakeBind(dialect)
+        self.executed: list[str] = []
+        self.batches = 0
+
+    def get_bind(self):
+        return self.bind
+
+    def batch_alter_table(self, *_args, **_kwargs):
+        self.batches += 1
+        return nullcontext(FakeBatch())
+
+    def execute(self, statement: str):
+        self.executed.append(statement)
+
+
+def load_migration(name: str):
+    import importlib.util
+
+    path = db.MIGRATIONS / "versions" / f"{name}.py"
+    spec = importlib.util.spec_from_file_location(f"migration_{name}", path)
+    assert spec is not None and spec.loader is not None
+    migration = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(migration)
+    return migration
+
+
+def test_row_level_security_runs_only_on_postgres(monkeypatch):
+    migration = load_migration("0003_multi_user")
+
+    tables = ["organizations", "contacts", "deals", "activities", "stage_changes"]
+    for dialect, expected in [
+        ("sqlite", []),
+        ("postgresql", [f"ALTER TABLE {name} ENABLE ROW LEVEL SECURITY" for name in tables]),
+    ]:
+        fake = FakeOp(dialect)
+        monkeypatch.setattr(migration, "op", fake)
+        migration.upgrade()
+        assert fake.executed == expected
+
+
+def test_table_rebuilds_run_only_on_sqlite(monkeypatch):
+    migration = load_migration("0002_ids_are_never_reused")
+
+    for dialect, expected in [("sqlite", len(migration.TABLES)), ("postgresql", 0)]:
+        fake = FakeOp(dialect)
+        monkeypatch.setattr(migration, "op", fake)
+        migration.upgrade()
+        assert fake.batches == expected

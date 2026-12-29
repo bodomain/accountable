@@ -5,6 +5,32 @@ import path from "node:path";
 
 export const READY = "All test servers are up.";
 
+// The fixed test-only auth contract. The backend accepts this token only when
+// ACCOUNTABLE_TEST_AUTH=1, and the frontend stores this session instead of calling Supabase.
+export const TEST_AUTH = Object.freeze({
+  token: "accountable-test-token",
+  name: "Test User",
+  email: "test@example.com",
+});
+export const TEST_AUTH_STORAGE_KEY = "accountable-test-auth";
+export const TEST_AUTH_SESSION = Object.freeze({
+  name: TEST_AUTH.name,
+  email: TEST_AUTH.email,
+  token: TEST_AUTH.token,
+});
+export const TEST_AUTH_ENV = Object.freeze({
+  ACCOUNTABLE_TEST_AUTH: "1",
+  ACCOUNTABLE_TEST_TOKEN: TEST_AUTH.token,
+});
+export const SECRET_ENV = ["DATABASE_URL", "SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY"];
+
+/** Removes real Supabase settings from a child environment, so tests never reach them. */
+export function testEnvironment(source = process.env) {
+  const env = { ...source };
+  for (const name of SECRET_ENV) delete env[name];
+  return { ...env, ...TEST_AUTH_ENV };
+}
+
 export const MAX_WORKERS = 64;
 
 // Measured on 10 cores: the time stops falling at 6 workers, and 8 to 12 are slower,

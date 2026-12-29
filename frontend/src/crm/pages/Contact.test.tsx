@@ -17,6 +17,8 @@ const SAM: ContactDetail = {
   organization_id: 1,
   organization_name: "Harbor & Pine",
   status: "qualified",
+  created_by: "Sample data",
+  updated_by: "Test User",
   deals: [{ id: 5, name: "Annual support", stage: "proposal", value: 36000, close_date: "2026-12-18" }],
 };
 
@@ -39,6 +41,7 @@ const CALL: TimelineEntry = {
   follow_up_date: null,
   follow_up_done: false,
   about: { kind: "contact", id: 11, name: "Sam Carter" },
+  created_by: "Test User",
 };
 
 const TIMELINE = "GET /contacts/11/timeline?limit=50&offset=0";
@@ -207,5 +210,16 @@ describe("a contact that can't be shown", () => {
     await user().click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
     expect(screen.getByRole("heading", { level: 1, name: "Sam Carter" })).toBeTruthy();
+  });
+});
+
+describe("who added and changed a contact", () => {
+  it("shows Added by and Last changed by in the details", async () => {
+    await showSam();
+    const details = panel("Details");
+    expect(details.getByText("Added by")).toBeTruthy();
+    expect(details.getByText("Last changed by")).toBeTruthy();
+    expect(details.getByText("Sample data")).toBeTruthy();
+    expect(details.getByText("Test User")).toBeTruthy();
   });
 });

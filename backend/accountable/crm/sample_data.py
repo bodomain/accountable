@@ -15,6 +15,8 @@ from sqlalchemy import Connection, insert
 from accountable.crm import rules
 from accountable.crm.tables import activities, contacts, organizations
 
+SAMPLE_USER = "Sample data"
+
 # name, website slug, industry
 ORGANIZATIONS = [
     ("Harbor & Pine", "harborandpine", "Hospitality", "Two restaurants and a small hotel on the waterfront."),
@@ -388,6 +390,8 @@ def _add_people(conn: Connection, today: date) -> tuple[dict[str, int], dict[str
                 website=f"https://www.{slug}.example",
                 industry=industry,
                 notes=notes,
+                created_by=SAMPLE_USER,
+                updated_by=SAMPLE_USER,
                 created_at=start,
                 updated_at=start,
             )
@@ -422,6 +426,8 @@ def _add_people(conn: Connection, today: date) -> tuple[dict[str, int], dict[str
                 job_title=job_title,
                 organization_id=org_ids[organization],
                 status=status,
+                created_by=SAMPLE_USER,
+                updated_by=SAMPLE_USER,
                 created_at=start,
                 updated_at=start,
             )
@@ -449,10 +455,11 @@ def _walk_deal(conn: Connection, walk: Walk, number: int, org_ids: dict, contact
         },
         today=first_day,
         now=moment(first_day, number),
+        by=SAMPLE_USER,
     )
     for step, stage in enumerate(walk.stages[1:], start=1):
         day = walk.last_step - timedelta(days=gap * (steps - step))
-        rules.change_stage(conn, deal_id, stage, today=day, now=moment(day, number + step))
+        rules.change_stage(conn, deal_id, stage, today=day, now=moment(day, number + step), by=SAMPLE_USER)
     return deal_id, first_day
 
 
@@ -487,6 +494,8 @@ def fill(conn: Connection, today: date) -> None:
                     "occurred_at": moment(day, number),
                     "follow_up_date": day + timedelta(days=3) if number % 9 == 0 else None,
                     "follow_up_done": number % 9 == 0,
+                    "created_by": SAMPLE_USER,
+                    "updated_by": SAMPLE_USER,
                 }
             )
             number += 1
@@ -503,6 +512,8 @@ def fill(conn: Connection, today: date) -> None:
                 "occurred_at": moment(day, number),
                 "follow_up_date": None,
                 "follow_up_done": False,
+                "created_by": SAMPLE_USER,
+                "updated_by": SAMPLE_USER,
             }
         )
         number += 1
@@ -520,6 +531,8 @@ def fill(conn: Connection, today: date) -> None:
                 "occurred_at": moment(day, number),
                 "follow_up_date": due,
                 "follow_up_done": False,
+                "created_by": SAMPLE_USER,
+                "updated_by": SAMPLE_USER,
             }
         )
         number += 1

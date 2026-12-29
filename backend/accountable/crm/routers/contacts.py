@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException
 from sqlalchemy import delete, func, insert, select, update
 
-from accountable import db
+from accountable import auth, db
 from accountable.crm import schemas, timeline
 from accountable.crm.tables import activities, contacts, deals, organizations
 
@@ -44,10 +44,11 @@ def list_contacts() -> list[schemas.ContactRow]:
 
 
 @router.post("", status_code=201)
-def add_contact(body: schemas.ContactCreate) -> schemas.ContactDetail:
+def add_contact(body: schemas.ContactCreate, user: auth.CurrentUser) -> schemas.ContactDetail:
     with db.writing() as conn:
         _check_organization(conn, body.organization_id)
-        new_id = conn.execute(insert(contacts).values(**body.model_dump()).returning(contacts.c.id)).scalar_one()
+        values = {**body.model_dump(), "created_by": user.name, "updated_by": user.name}
+        new_id = conn.execute(insert(contacts).values(**values).returning(contacts.c.id)).scalar_one()
         return _detail(conn, new_id)
 
 
@@ -58,7 +59,9 @@ def get_contact(contact_id: schemas.PathId) -> schemas.ContactDetail:
 
 
 @router.patch("/{contact_id}")
-def edit_contact(contact_id: schemas.PathId, body: schemas.ContactUpdate) -> schemas.ContactDetail:
+def edit_contact(
+    contact_id: schemas.PathId, body: schemas.ContactUpdate, user: auth.CurrentUser
+) -> schemas.ContactDetail:
     fields = body.model_dump(exclude_unset=True)
     with db.writing() as conn:
         current = _get(conn, contact_id)
@@ -68,8 +71,8 @@ def edit_contact(contact_id: schemas.PathId, body: schemas.ContactUpdate) -> sch
                 _check_organization(conn, chosen)
             elif current.organization_id is not None:
                 raise schemas.FieldError({"organization_id": schemas.FIELD_MESSAGES["organization_id"]})
-        if fields:
-            conn.execute(update(contacts).where(contacts.c.id == contact_id).values(**fields))
+        fields["updated_by"] = user.name
+        conn.execute(update(contacts).where(contacts.c.id == contact_id).values(**fields))
         return _detail(conn, contact_id)
 
 

@@ -143,6 +143,7 @@ function FollowUpRow({ item, today }: { item: FollowUp; today: string }) {
           <Link to={aboutPath(item.about)} className="link">
             {item.about.name}
           </Link>
+          <span> Added by {item.created_by}</span>
         </div>
       </div>
       {item.overdue && <Chip tone="alert">Overdue</Chip>}
@@ -199,6 +200,9 @@ function RecentActivity({ data }: { data: Figures }) {
                   </Link>
                   <span className="num text-[12px] whitespace-nowrap">{formatDateTime(entry.at)}</span>
                 </div>
+                {entry.kind === "activity" && entry.created_by && (
+                  <div className="truncate text-[13px] leading-[18px] text-muted">Added by {entry.created_by}</div>
+                )}
               </div>
             </li>
           ))}

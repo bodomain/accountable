@@ -21,6 +21,8 @@ const SUPPORT: DealRecord = {
   expected_revenue: 14400,
   close_date: "2999-12-18",
   position: 0,
+  created_by: "Sample data",
+  updated_by: "Test User",
 };
 
 const EMAIL: TimelineEntry = {
@@ -32,6 +34,7 @@ const EMAIL: TimelineEntry = {
   follow_up_date: null,
   follow_up_done: false,
   about: { kind: "deal", id: 5, name: "Annual support" },
+  created_by: "Test User",
 };
 
 const TIMELINE = "GET /deals/5/timeline?limit=50&offset=0";
@@ -206,5 +209,16 @@ describe("a deal that can't be shown", () => {
     await user().click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
     expect(screen.getByRole("heading", { level: 1, name: "Annual support" })).toBeTruthy();
+  });
+});
+
+describe("who added and changed a deal", () => {
+  it("shows Added by and Last changed by in the details", async () => {
+    await showSupport();
+    const panel = details();
+    expect(panel.getByText("Added by")).toBeTruthy();
+    expect(panel.getByText("Last changed by")).toBeTruthy();
+    expect(panel.getByText("Sample data")).toBeTruthy();
+    expect(panel.getByText("Test User")).toBeTruthy();
   });
 });

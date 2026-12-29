@@ -14,6 +14,8 @@ const HARBOR: OrganizationDetail = {
   website: "https://harbor.example",
   industry: "Logistics",
   notes: "Prefers calls\nafter lunch",
+  created_by: "Sample data",
+  updated_by: "Test User",
   contacts: [
     { id: 11, name: "Sam Carter", job_title: "Head of Operations", status: "customer" },
     { id: 12, name: "Ana Lima", job_title: null, status: "lead" },
@@ -39,6 +41,7 @@ const STAGE_CHANGE: TimelineEntry = {
   follow_up_date: null,
   follow_up_done: false,
   about: { kind: "deal", id: 5, name: "Annual support" },
+  created_by: null,
 };
 
 const TIMELINE = "GET /organizations/1/timeline?limit=50&offset=0";
@@ -231,5 +234,16 @@ describe("an organization that can't be shown", () => {
     await user().click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
     expect(screen.getByRole("heading", { level: 1, name: "Harbor & Pine" })).toBeTruthy();
+  });
+});
+
+describe("who added and changed an organization", () => {
+  it("shows Added by and Last changed by in the details", async () => {
+    await showHarbor();
+    const details = panel("Details");
+    expect(details.getByText("Added by")).toBeTruthy();
+    expect(details.getByText("Last changed by")).toBeTruthy();
+    expect(details.getByText("Sample data")).toBeTruthy();
+    expect(details.getByText("Test User")).toBeTruthy();
   });
 });

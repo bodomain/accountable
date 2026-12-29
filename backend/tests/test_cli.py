@@ -118,3 +118,13 @@ def test_empty_before_the_first_start_leaves_an_empty_database(tmp_path, monkeyp
     assert path.exists()
     assert counts() == EMPTY
     db.dispose()
+
+
+def test_seeded_records_show_sample_data_attribution(with_records, monkeypatch):
+    answer(monkeypatch, "yes\n")
+    cli.main(["seed"])
+    with db.reading() as conn:
+        for table in (organizations, contacts, deals, activities):
+            rows = conn.execute(select(table)).all()
+            assert rows
+            assert all(row.created_by == "Sample data" and row.updated_by == "Sample data" for row in rows)

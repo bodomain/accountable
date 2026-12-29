@@ -70,6 +70,7 @@ function Entry({ entry, today, onEdit, onDelete }: EntryProps) {
           <Link to={aboutPath(entry.about)} className="link">
             {entry.about.name}
           </Link>
+          {entry.kind === "activity" && entry.created_by && <span>Added by {entry.created_by}</span>}
         </p>
         <FollowUp entry={entry} today={today} />
       </div>

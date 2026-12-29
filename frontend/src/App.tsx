@@ -1,18 +1,23 @@
 import { QueryClient, QueryClientProvider, type DefaultOptions } from "@tanstack/react-query";
+import { useEffect, useRef } from "react";
 import { createBrowserRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 
+import { ConnectionMessage } from "./components/ConnectionMessage";
 import { MissingRecord } from "./components/MissingRecord";
 import { Shell } from "./components/Shell";
+import { SignIn } from "./components/SignIn";
 import { Contact } from "./crm/pages/Contact";
-import { Dashboard } from "./crm/pages/Dashboard";
 import { Contacts } from "./crm/pages/Contacts";
+import { Dashboard } from "./crm/pages/Dashboard";
 import { Deal } from "./crm/pages/Deal";
 import { Deals } from "./crm/pages/Deals";
 import { Organization } from "./crm/pages/Organization";
 import { Organizations } from "./crm/pages/Organizations";
 import { Pipeline } from "./crm/pages/Pipeline";
 import { useMeta } from "./crm/queries";
+import { useAuth } from "./lib/auth";
+import { useTheme } from "./lib/mode";
 
 // The backend is on this computer, so losing Wi-Fi must not pause anything.
 export const queryDefaults: DefaultOptions = {
@@ -44,10 +49,35 @@ const router = createBrowserRouter([
   },
 ]);
 
+function AuthGate() {
+  useTheme();
+  const auth = useAuth();
+  const signedIn = auth.status === "signed-in";
+  const wasSignedIn = useRef(signedIn);
+
+  useEffect(() => {
+    if (wasSignedIn.current && !signedIn) {
+      void queryClient.cancelQueries();
+      queryClient.clear();
+    }
+    wasSignedIn.current = signedIn;
+  }, [signedIn]);
+
+  if (!signedIn) {
+    return (
+      <>
+        <ConnectionMessage />
+        <SignIn />
+      </>
+    );
+  }
+  return <RouterProvider router={router} />;
+}
+
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      <AuthGate />
     </QueryClientProvider>
   );
 }

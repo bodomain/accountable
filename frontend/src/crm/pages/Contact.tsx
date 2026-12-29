@@ -68,6 +68,12 @@ function ContactRecord({ id }: { id: number }) {
                 <Detail label="Phone">
                   {record.phone ? <span className="num text-[13px]">{record.phone}</span> : NONE}
                 </Detail>
+                <Detail label="Added by">
+                  <span className="text-muted">{record.created_by}</span>
+                </Detail>
+                <Detail label="Last changed by">
+                  <span className="text-muted">{record.updated_by}</span>
+                </Detail>
               </dl>
             </SidePanel>
             <SidePanel

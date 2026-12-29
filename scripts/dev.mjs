@@ -3,7 +3,7 @@
 import net from "node:net";
 import path from "node:path";
 
-import { ROOT, setup, start } from "./setup.mjs";
+import { ROOT, missingSettings, setup, start } from "./setup.mjs";
 
 const webPort = Number(process.env.ACCOUNTABLE_WEB_PORT ?? 5173);
 const apiPort = Number(process.env.ACCOUNTABLE_API_PORT ?? 8765);
@@ -40,11 +40,19 @@ async function waitUntilReady(isRunning) {
   const deadline = Date.now() + READY_TIMEOUT_MS;
   while (Date.now() < deadline && isRunning()) {
     const ready =
-      (await answers(`http://127.0.0.1:${apiPort}/api/meta`)) && (await answers(`http://127.0.0.1:${webPort}/`));
+      (await answers(`http://127.0.0.1:${apiPort}/config.js`)) && (await answers(`http://127.0.0.1:${webPort}/`));
     if (ready) return true;
     await new Promise((resolve) => setTimeout(resolve, 200));
   }
   return false;
+}
+
+if (process.env.ACCOUNTABLE_TEST_AUTH !== "1") {
+  const missing = missingSettings();
+  if (missing.length) {
+    console.error(`Accountable needs ${missing.join(", ")} in .env. Add the missing setting and try again.`);
+    process.exit(1);
+  }
 }
 
 setup();

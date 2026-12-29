@@ -21,6 +21,12 @@ REAL_DATA_FOLDER = PROJECT_ROOT / "data"
 
 TODAY = date(2026, 10, 31)
 NOW = datetime(2026, 10, 31, 15, 0, 0)
+TEST_TOKEN = "accountable-test-token"
+TEST_USER_NAME = "Test User"
+TEST_USER_EMAIL = "test@example.com"
+
+os.environ["ACCOUNTABLE_TEST_AUTH"] = "1"
+os.environ.setdefault("ACCOUNTABLE_TEST_TOKEN", TEST_TOKEN)
 
 
 def _check_database_path() -> None:
@@ -69,7 +75,10 @@ def database(migrated_file, tmp_path, monkeypatch) -> Iterator[Path]:
 
 
 def insert_row(conn: Connection, table: Table, **values: Any) -> int:
-    """Inserts one row and returns its new id."""
+    """Inserts one row and returns its new id, with a default author for direct fixtures."""
+    for name in ("created_by", "updated_by"):
+        if name in table.c and name not in values:
+            values[name] = "Unknown"
     return conn.execute(insert(table).values(**values).returning(table.c.id)).scalar_one()
 
 
@@ -119,11 +128,26 @@ def contact_row(database):
 
 
 @pytest.fixture
+def act_as():
+    """Makes the API treat the signed-in person as someone else, for attribution tests."""
+    from accountable import auth
+    from accountable.main import app
+
+    def use(name: str, email: str = "person@example.com"):
+        user = auth.User(name=name, email=email)
+        app.dependency_overrides[auth.current_user] = lambda: user
+        return user
+
+    yield use
+    app.dependency_overrides.pop(auth.current_user, None)
+
+
+@pytest.fixture
 def api(database) -> Iterator[TestClient]:
     """The API on a fresh database, with today and now fixed."""
     from accountable.main import app
 
     app.dependency_overrides[db.local_today] = lambda: TODAY
     app.dependency_overrides[db.utc_now] = lambda: NOW
-    yield TestClient(app, base_url="http://localhost")
+    yield TestClient(app, base_url="http://localhost", headers={"Authorization": f"Bearer {TEST_TOKEN}"})
     app.dependency_overrides.clear()

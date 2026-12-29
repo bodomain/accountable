@@ -8,6 +8,8 @@ import { vi } from "vitest";
 import { queryDefaults } from "./App";
 import { STAGES } from "./crm/deals";
 import type { Stage } from "./crm/queries";
+import { TEST_AUTH_SESSION, TEST_AUTH_STORAGE_KEY, initAuth } from "./lib/auth";
+import type { AccountableConfig } from "./lib/api";
 
 export const META = {
   stages: [
@@ -22,9 +24,52 @@ export const META = {
   activity_types: ["note", "call", "email"],
 };
 
-export type Call = { method: string; path: string; body: unknown };
+export type Call = {
+  method: string;
+  path: string;
+  body: unknown;
+  headers: Record<string, string>;
+};
 
-type Handler = (body: unknown) => { status?: number; body: unknown };
+export const TEST_CONFIG: AccountableConfig = {
+  supabaseUrl: "",
+  supabasePublishableKey: "",
+  testAuth: true,
+  testToken: TEST_AUTH_SESSION.token,
+};
+
+/** The script the backend's /config.js serves, for tests that start the app. */
+export function configScript(overrides: Partial<AccountableConfig> = {}) {
+  return `window.AccountableConfig = ${JSON.stringify({ ...TEST_CONFIG, ...overrides })};`;
+}
+
+export async function signedInTestUser() {
+  localStorage.setItem(TEST_AUTH_STORAGE_KEY, JSON.stringify(TEST_AUTH_SESSION));
+  await initAuth(TEST_CONFIG);
+}
+
+export async function signedOutTestUser() {
+  localStorage.removeItem(TEST_AUTH_STORAGE_KEY);
+  await initAuth(TEST_CONFIG);
+}
+
+type HandlerResult = { status?: number; body?: unknown; contentType?: string };
+type Handler = (body: unknown) => HandlerResult | Promise<HandlerResult>;
+
+function headersRecord(init: RequestInit): Record<string, string> {
+  if (!init.headers) return {};
+  if (init.headers instanceof Headers) {
+    return Object.fromEntries(init.headers.entries());
+  }
+  if (Array.isArray(init.headers)) {
+    return Object.fromEntries(init.headers);
+  }
+  const record: Record<string, string> = {};
+  for (const [name, value] of Object.entries(init.headers)) {
+    if (typeof value === "string") record[name] = value;
+  }
+  return record;
+}
 
 /** Stands in for the backend. Keys are "METHOD /path". Returns the calls made. */
 export function mockApi(routes: Record<string, unknown | Handler>): Call[] {
@@ -33,7 +78,10 @@ export function mockApi(routes: Record<string, unknown | Handler>): Call[] {
     const method = init.method ?? "GET";
     const path = url.replace(/^\/api/, "");
     const body = init.body ? JSON.parse(String(init.body)) : undefined;
-    calls.push({ method, path, body });
+    const headers = headersRecord(init);
+    const call = { method, path, body } as Call;
+    Object.defineProperty(call, "headers", { value: headers, enumerable: false });
+    calls.push(call);
     const route = routes[`${method} ${path}`];
     if (route === undefined) {
       return new Response(JSON.stringify({ detail: "No route in the test" }), {
@@ -41,11 +89,17 @@ export function mockApi(routes: Record<string, unknown | Handler>): Call[] {
         headers: { "content-type": "application/json" },
       });
     }
-    const answer = typeof route === "function" ? (route as Handler)(body) : { body: route };
+    const answer = typeof route === "function" ? await (route as Handler)(body) : { body: route };
     if (answer.status === 204) return new Response(null, { status: 204 });
+    if (path === "/config.js" && typeof answer.body === "string") {
+      return new Response(answer.body, {
+        status: answer.status ?? 200,
+        headers: { "content-type": "application/javascript" },
+      });
+    }
     return new Response(JSON.stringify(answer.body), {
       status: answer.status ?? 200,
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": answer.contentType ?? "application/json" },
     });
   });
   return calls;

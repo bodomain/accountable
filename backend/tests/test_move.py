@@ -163,3 +163,80 @@ def test_two_moves_at_once_leave_a_clean_column(api, make):
     assert positions("proposal") == list(range(20))
     assert len(set(column("proposal"))) == 20
     assert column("new") == []
+
+
+def test_a_stage_move_updates_the_deals_updated_by(api, make, deal_row, act_as):
+    act_as("Alice")
+    organization = api.post("/api/organizations", json={"name": "Harbor & Pine"}).json()
+    contact = api.post("/api/contacts", json={"name": "Sam Carter", "organization_id": organization["id"]}).json()
+    deal = api.post(
+        "/api/deals",
+        json={
+            "name": "Moved",
+            "organization_id": organization["id"],
+            "main_contact_id": contact["id"],
+            "stage": "new",
+            "value": 1000,
+            "close_date": "2026-12-18",
+        },
+    ).json()
+
+    act_as("Bob")
+    assert move(api, deal["id"], "qualified").status_code == 200
+    after = deal_row(deal["id"])
+    assert after.created_by == "Alice"
+    assert after.updated_by == "Bob"
+
+
+def test_a_won_move_updates_the_main_contacts_updated_by_when_their_status_changes(api, make, contact_row, act_as):
+    act_as("Alice")
+    organization = api.post("/api/organizations", json={"name": "Harbor & Pine"}).json()
+    contact = api.post("/api/contacts", json={"name": "Sam Carter", "organization_id": organization["id"]}).json()
+    deal = api.post(
+        "/api/deals",
+        json={
+            "name": "Moved",
+            "organization_id": organization["id"],
+            "main_contact_id": contact["id"],
+            "stage": "negotiation",
+            "value": 1000,
+            "close_date": "2026-12-18",
+        },
+    ).json()
+
+    act_as("Bob")
+    assert move(api, deal["id"], "won").status_code == 200
+    after = contact_row(contact["id"])
+    assert after.status == "customer"
+    assert after.created_by == "Alice"
+    assert after.updated_by == "Bob"
+
+
+def test_reordering_within_a_column_leaves_updated_at_and_updated_by_alone(api, make, deal_row, act_as):
+    act_as("Alice")
+    organization = api.post("/api/organizations", json={"name": "Harbor & Pine"}).json()
+    contact = api.post("/api/contacts", json={"name": "Sam Carter", "organization_id": organization["id"]}).json()
+    made = []
+    for name in ("First", "Second"):
+        made.append(
+            api.post(
+                "/api/deals",
+                json={
+                    "name": name,
+                    "organization_id": organization["id"],
+                    "main_contact_id": contact["id"],
+                    "stage": "proposal",
+                    "value": 1000,
+                    "close_date": "2026-12-18",
+                },
+            ).json()
+        )
+    top = made[1]
+    before = deal_row(top["id"])
+
+    act_as("Bob")
+    reply = move(api, top["id"], "proposal", made[0]["id"])
+    assert reply.status_code == 200
+    after = deal_row(top["id"])
+    assert after.updated_at == before.updated_at
+    assert after.updated_by == "Alice"

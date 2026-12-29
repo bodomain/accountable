@@ -166,7 +166,7 @@ test.describe("tables", () => {
     await expect(bodyRows(page)).toHaveCount(count);
     await expect(bodyRows(page).filter({ hasNotText: "Customer" })).toHaveCount(0);
 
-    await page.getByRole("searchbox").fill("sam");
+    await page.getByRole("searchbox").fill("sam carter");
     await expect(bodyRows(page)).toHaveCount(1);
     await expect(bodyRows(page).first()).toContainText("Sam Carter");
 
@@ -296,8 +296,8 @@ test.describe("tables", () => {
     await page.getByRole("button", { name: "Add deal" }).click();
     await dialog(page).getByLabel("Name", { exact: true }).fill("From the picker");
 
-    await page.getByRole("combobox", { name: "Organization" }).click();
-    await page.getByPlaceholder("Search organizations").fill("Brand New Co");
+    await page.getByRole("combobox", { name: "Organization", exact: true }).click();
+    await page.getByPlaceholder("Search organizations", { exact: true }).fill("Brand New Co");
     await expect(page.getByText("No organizations match.")).toBeVisible();
     await page.getByRole("option", { name: 'Add "Brand New Co"' }).click();
 
@@ -306,7 +306,7 @@ test.describe("tables", () => {
     await second.getByRole("button", { name: "Save organization" }).click();
 
     const first = page.getByRole("dialog", { name: "Add deal" });
-    await expect(first.getByRole("combobox", { name: "Organization" })).toContainText("Brand New Co");
+    await expect(first.getByRole("combobox", { name: "Organization", exact: true })).toContainText("Brand New Co");
     await expect(first.getByLabel("Name", { exact: true })).toHaveValue("From the picker");
     await expect(page.getByText("Deal saved.")).toHaveCount(0);
   });
@@ -314,11 +314,11 @@ test.describe("tables", () => {
   test("Escape closes one layer at a time", async ({ page }) => {
     await page.goto("/deals");
     await page.getByRole("button", { name: "Add deal" }).click();
-    await page.getByRole("combobox", { name: "Organization" }).click();
-    await expect(page.getByPlaceholder("Search organizations")).toBeVisible();
+    await page.getByRole("combobox", { name: "Organization", exact: true }).click();
+    await expect(page.getByPlaceholder("Search organizations", { exact: true })).toBeVisible();
 
     await page.keyboard.press("Escape");
-    await expect(page.getByPlaceholder("Search organizations")).toHaveCount(0);
+    await expect(page.getByPlaceholder("Search organizations", { exact: true })).toHaveCount(0);
     await expect(page.getByRole("dialog", { name: "Add deal" })).toBeVisible();
 
     await page.keyboard.press("Escape");
@@ -338,7 +338,7 @@ test.describe("tables", () => {
 
     await page.getByRole("button", { name: "Add deal" }).click();
     await chooseInPicker(page, "Main contact", "Noah Kim");
-    await expect(page.getByRole("combobox", { name: "Organization" })).toContainText("Saltmarsh Studio");
+    await expect(page.getByRole("combobox", { name: "Organization", exact: true })).toContainText("Saltmarsh Studio");
   });
 
   test("a blank link shows None and saves blank", async ({ page, request }) => {
@@ -350,7 +350,7 @@ test.describe("tables", () => {
     await expect(row(page, /Blank links/)).toContainText("None");
 
     await page.getByRole("button", { name: "Edit Blank links" }).click();
-    await expect(page.getByRole("combobox", { name: "Organization" })).toContainText("None");
+    await expect(page.getByRole("combobox", { name: "Organization", exact: true })).toContainText("None");
     await expect(page.getByRole("combobox", { name: "Main contact" })).toContainText("None");
     await dialog(page).getByLabel("Value").fill("11111");
     await dialog(page).getByRole("button", { name: "Save deal" }).click();
@@ -526,17 +526,17 @@ test.describe("record pages", () => {
 
     await page.goto(`/organizations/${organization.id}`);
     await page.getByRole("button", { name: "Add contact" }).click();
-    await expect(page.getByRole("combobox", { name: "Organization" })).toContainText("Knows Things Ltd");
+    await expect(page.getByRole("combobox", { name: "Organization", exact: true })).toContainText("Knows Things Ltd");
     await page.keyboard.press("Escape");
 
     await page.getByRole("button", { name: "Add deal" }).click();
-    await expect(page.getByRole("combobox", { name: "Organization" })).toContainText("Knows Things Ltd");
+    await expect(page.getByRole("combobox", { name: "Organization", exact: true })).toContainText("Knows Things Ltd");
     await page.keyboard.press("Escape");
 
     await page.goto(`/contacts/${contact.id}`);
     await page.getByRole("button", { name: "Add deal" }).click();
     await expect(page.getByRole("combobox", { name: "Main contact" })).toContainText("Known Person");
-    await expect(page.getByRole("combobox", { name: "Organization" })).toContainText("Knows Things Ltd");
+    await expect(page.getByRole("combobox", { name: "Organization", exact: true })).toContainText("Knows Things Ltd");
   });
 
   test("Edit works from a record page", async ({ page, request }) => {

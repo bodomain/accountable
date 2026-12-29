@@ -22,6 +22,8 @@ function deal(id: number, name: string, extra: Partial<Deal>): Deal {
     expected_revenue: 50,
     close_date: "2999-01-01",
     position: 0,
+    created_by: "Sample data",
+    updated_by: "Sample data",
     ...extra,
   };
 }
@@ -246,5 +248,19 @@ describe("a deals table that can't be read", () => {
     broken = false;
     await user().click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("link", { name: "Annual support" })).toBeTruthy();
+  });
+});
+
+describe("who added each deal", () => {
+  it("shows the Added by column and sorts by it", async () => {
+    const amy = deal(1, "Amy", { created_by: "Zed", close_date: "2030-01-02" });
+    const zoe = deal(2, "Zoe", { created_by: "Abe", close_date: "2030-01-01" });
+    await showDeals("/deals", { "GET /deals": [amy, zoe] });
+    expect(await screen.findByRole("columnheader", { name: "Added by" })).toBeTruthy();
+    expect((await rowOf("Amy")).getByText("Zed")).toBeTruthy();
+    await user().click(screen.getByRole("button", { name: "Added by" }));
+    expect(await names()).toEqual(["Zoe", "Amy"]);
+    await user().click(screen.getByRole("button", { name: "Added by" }));
+    expect(await names()).toEqual(["Amy", "Zoe"]);
   });
 });

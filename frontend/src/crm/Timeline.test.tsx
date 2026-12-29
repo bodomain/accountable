@@ -15,6 +15,7 @@ function activity(id: number, extra: Partial<TimelineEntry> = {}): TimelineEntry
     follow_up_date: null,
     follow_up_done: false,
     about: { kind: "deal", id: 7, name: "Annual support" },
+    created_by: "Test User",
     ...extra,
   };
 }
@@ -28,6 +29,7 @@ const STAGE_CHANGE: TimelineEntry = {
   follow_up_date: null,
   follow_up_done: false,
   about: { kind: "deal", id: 7, name: "Annual support" },
+  created_by: null,
 };
 
 function entriesFrom(first: number, count: number): TimelineEntry[] {
@@ -350,5 +352,13 @@ describe("a timeline left open past midnight", () => {
     });
 
     expect(await screen.findByText("Overdue")).toBeTruthy();
+  });
+});
+
+describe("who added an entry", () => {
+  it("shows it on activities and not on stage changes", async () => {
+    show({ [FIRST_PAGE]: reply([activity(1), { ...STAGE_CHANGE, id: 4 }]) });
+    expect(within(await entryNamed("Activity 1")).getByText("Added by Test User")).toBeTruthy();
+    expect(within(await entryNamed("Moved from Proposal to Negotiation")).queryByText(/Added by/)).toBeNull();
   });
 });

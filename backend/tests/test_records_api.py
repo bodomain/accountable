@@ -608,3 +608,31 @@ def test_a_deleted_records_id_is_never_used_again(api, make):
         first = api.post(route, json=body).json()["id"]
         assert api.delete(f"{route}/{first}").status_code == 204
         assert api.post(route, json=body).json()["id"] > first, route
+
+
+def test_replies_include_attribution_and_bodies_cannot_set_it(api, act_as):
+    act_as("Alice")
+    organization = api.post(ORGS, json={"name": "Harbor & Pine", "created_by": "Forged", "updated_by": "Forged"}).json()
+    assert (organization["created_by"], organization["updated_by"]) == ("Alice", "Alice")
+
+    act_as("Bob")
+    edited = api.patch(f"{ORGS}/{organization['id']}", json={"notes": "Called", "created_by": "Forged"}).json()
+    assert (edited["created_by"], edited["updated_by"]) == ("Alice", "Bob")
+
+    contact = api.post(
+        CONTACTS,
+        json={"name": "Sam Carter", "organization_id": organization["id"], "updated_by": "Forged"},
+    ).json()
+    assert (contact["created_by"], contact["updated_by"]) == ("Bob", "Bob")
+
+    deal = api.post(
+        DEALS,
+        json={**new_deal(organization["id"], contact["id"]), "created_by": "Forged"},
+    ).json()
+    assert (deal["created_by"], deal["updated_by"]) == ("Bob", "Bob")
+
+    activity = api.post(
+        ACTIVITIES,
+        json={"deal_id": deal["id"], "description": "Called them", "created_by": "Forged"},
+    ).json()
+    assert (activity["created_by"], activity["updated_by"]) == ("Bob", "Bob")

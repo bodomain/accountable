@@ -3,6 +3,13 @@ from sqlalchemy import Boolean, CheckConstraint, Column, Date, DateTime, Foreign
 from accountable.db import TABLE_OPTIONS, metadata, utc_now
 
 
+def _by() -> list[Column]:
+    return [
+        Column("created_by", Text, nullable=False),
+        Column("updated_by", Text, nullable=False),
+    ]
+
+
 def _times() -> list[Column]:
     return [
         Column("created_at", DateTime, nullable=False, default=utc_now),
@@ -18,6 +25,7 @@ organizations = Table(
     Column("website", Text),
     Column("industry", Text),
     Column("notes", Text),
+    *_by(),
     *_times(),
     **TABLE_OPTIONS,
 )
@@ -34,6 +42,7 @@ contacts = Table(
     Column("job_title", Text),
     Column("organization_id", ForeignKey("organizations.id", ondelete="SET NULL"), index=True),
     Column("status", Text, nullable=False, default="lead"),
+    *_by(),
     *_times(),
     **TABLE_OPTIONS,
 )
@@ -50,6 +59,7 @@ deals = Table(
     Column("probability", Integer, nullable=False),
     Column("close_date", Date, nullable=False),
     Column("position", Integer, nullable=False),
+    *_by(),
     *_times(),
     Index("ix_deals_stage_position", "stage", "position"),
     **TABLE_OPTIONS,
@@ -66,6 +76,7 @@ activities = Table(
     Column("occurred_at", DateTime, nullable=False, index=True),
     Column("follow_up_date", Date, index=True),
     Column("follow_up_done", Boolean, nullable=False, default=False),
+    *_by(),
     *_times(),
     CheckConstraint(column("contact_id").is_(None) != column("deal_id").is_(None), name="one_parent"),
     **TABLE_OPTIONS,

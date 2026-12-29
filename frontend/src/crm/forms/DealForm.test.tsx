@@ -30,6 +30,8 @@ const DEAL: Deal = {
   expected_revenue: 11880,
   close_date: "2026-12-18",
   position: 0,
+  created_by: "Test User",
+  updated_by: "Test User",
 };
 
 function api(extra = {}) {

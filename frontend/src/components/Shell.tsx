@@ -5,7 +5,8 @@ import { formatDate } from "../lib/dates";
 import { useToday } from "../lib/useToday";
 import { ConnectionMessage } from "./ConnectionMessage";
 import { Icon, type IconName } from "./Icon";
-import { ModeButton } from "./ModeButton";
+import { UserMenu } from "./UserMenu";
+import { SearchBox } from "./SearchBox";
 
 const SECTIONS: { to: string; label: string; icon: IconName }[] = [
   { to: "/", label: "Dashboard", icon: "dashboard" },
@@ -38,8 +39,9 @@ export function Shell() {
             </NavLink>
           ))}
         </nav>
+        <SearchBox />
         <div className="ml-auto flex items-center gap-3">
-          <ModeButton />
+          <UserMenu />
           <span className="num text-[13px] text-muted">{formatDate(today)}</span>
         </div>
       </header>

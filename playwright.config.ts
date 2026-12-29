@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -7,6 +8,10 @@ import { READY } from "./scripts/test-plan.mjs";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const database = process.env.ACCOUNTABLE_DB;
+// Use the installed Chrome. On a machine that keeps a copy of Chrome in this repo
+// instead of /opt, use that copy when the system one isn't there.
+const cachedChrome = path.join(root, ".cache", "chrome", "chrome");
+const useCachedChrome = !existsSync("/opt/google/chrome/chrome") && existsSync(cachedChrome);
 
 // scripts/test.mjs picks the path once and passes it down. A wrong one here
 // would wipe real records when a test resets the database.
@@ -40,11 +45,14 @@ export default defineConfig({
   ],
   use: {
     // The installed Google Chrome. GitHub's Ubuntu runner has one too, so CI tests with it as well.
-    channel: "chrome",
+    ...(useCachedChrome ? {} : { channel: "chrome" as const }),
     // Each Chrome starts with no shader cache, and browsers compiling shaders side by
     // side can stall on macOS's shared Metal cache. A stalled GPU process stops the
     // page drawing, which hangs the test. Nothing here needs a real GPU.
-    launchOptions: { args: ["--disable-gpu"] },
+    launchOptions: {
+      ...(useCachedChrome ? { executablePath: cachedChrome } : {}),
+      args: ["--disable-gpu"],
+    },
     viewport: { width: 1440, height: 900 },
     trace: "off",
     screenshot: "only-on-failure",

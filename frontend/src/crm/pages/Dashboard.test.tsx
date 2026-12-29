@@ -23,7 +23,15 @@ const SAM = { kind: "contact", id: 4, name: "Sam Carter" } as const;
 const SUPPORT = { kind: "deal", id: 7, name: "Annual support" } as const;
 
 function followUp(id: number, description: string, follow_up_date: string, extra: Partial<FollowUp> = {}): FollowUp {
-  return { id, description, follow_up_date, overdue: follow_up_date < TODAY, about: SUPPORT, ...extra };
+  return {
+    id,
+    description,
+    follow_up_date,
+    overdue: follow_up_date < TODAY,
+    about: SUPPORT,
+    created_by: "Test User",
+    ...extra,
+  };
 }
 
 const CALL_SAM = followUp(5, "Call Sam back", "2026-10-22", { about: SAM });
@@ -40,6 +48,7 @@ function entry(id: number, description: string, extra: Partial<TimelineEntry> = 
     follow_up_date: null,
     follow_up_done: false,
     about: SAM,
+    created_by: "Test User",
     ...extra,
   };
 }
@@ -321,5 +330,16 @@ describe("when the figures can't be read", () => {
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("Couldn't refresh this, so it may be out of date.");
     expect(region("Revenue won").getByTestId("revenue-this-month").textContent).toBe("$42,000");
+  });
+});
+
+describe("who added activities", () => {
+  it("shows the person on follow-ups and recent activity, but not stage changes", async () => {
+    show(figures());
+    await figuresShown();
+    expect(within(screen.getAllByTestId("follow-up")[0]).getByText("Added by Test User")).toBeTruthy();
+    const [recentEmail, recentChange] = screen.getAllByTestId("recent-entry").map((row) => within(row));
+    expect(recentEmail.getByText("Added by Test User")).toBeTruthy();
+    expect(recentChange.queryByText(/Added by/)).toBeNull();
   });
 });

@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 
-import { LOCKFILE_MARGIN_MS, afterFailedInstall, commandFor, needsInstall, nodeProblem, uvProblem } from "./setup.mjs";
+import {
+  LOCKFILE_MARGIN_MS,
+  afterFailedInstall,
+  commandFor,
+  missingSettings,
+  needsInstall,
+  nodeProblem,
+  parseEnvFile,
+  readEnvFile,
+  uvProblem,
+} from "./setup.mjs";
 
 describe("nodeProblem", () => {
   it("accepts Node 24 and later", () => {
@@ -78,5 +88,35 @@ describe("commandFor", () => {
   it("runs commands directly elsewhere", () => {
     expect(commandFor("npm", ["install"], "darwin")).toEqual(["npm", ["install"]]);
     expect(commandFor("uv", ["sync"], "win32")).toEqual(["uv", ["sync"]]);
+  });
+});
+
+describe("reading the three settings", () => {
+  it("reads KEY=VALUE lines, ignoring comments and quotes", () => {
+    expect(
+      parseEnvFile(
+        [
+          "# a comment",
+          "DATABASE_URL=postgresql://user:pass@db.example/postgres",
+          'SUPABASE_URL="https://project.supabase.co"',
+          "export SUPABASE_PUBLISHABLE_KEY='sb_publishable_key'",
+          "",
+          "NO_EQUALS",
+        ].join("\n"),
+      ),
+    ).toEqual({
+      DATABASE_URL: "postgresql://user:pass@db.example/postgres",
+      SUPABASE_URL: "https://project.supabase.co",
+      SUPABASE_PUBLISHABLE_KEY: "sb_publishable_key",
+    });
+  });
+
+  it("treats a missing or unreadable file as empty", () => {
+    expect(readEnvFile("/no/such/folder/does-not-exist")).toEqual({});
+  });
+
+  it("names each missing or blank setting", () => {
+    const file = "/tmp/accountable-settings-test";
+    expect(missingSettings(file)).toEqual(["DATABASE_URL", "SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY"]);
   });
 });

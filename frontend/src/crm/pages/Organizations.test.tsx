@@ -13,6 +13,8 @@ function organization(id: number, name: string, extra: Partial<OrganizationRow> 
     website: null,
     industry: null,
     notes: null,
+    created_by: "Sample data",
+    updated_by: "Sample data",
     contact_count: 0,
     open_deal_count: 0,
     open_value: 0,
@@ -174,5 +176,20 @@ describe("an organizations table that can't be read", () => {
     broken = false;
     await user().click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("link", { name: "Harbor & Pine" })).toBeTruthy();
+  });
+});
+
+describe("who added each organization", () => {
+  it("shows the Added by column and sorts by it", async () => {
+    const zed = organization(1, "Alpha", { created_by: "Zed" });
+    const abe = organization(2, "Beta", { created_by: "Abe" });
+    await showOrganizations([zed, abe]);
+    expect(await screen.findByRole("columnheader", { name: "Added by" })).toBeTruthy();
+    expect((await rowOf("Alpha")).getByText("Zed")).toBeTruthy();
+    expect((await rowOf("Beta")).getByText("Abe")).toBeTruthy();
+    await user().click(screen.getByRole("button", { name: "Added by" }));
+    expect(names()).toEqual(["Beta", "Alpha"]);
+    await user().click(screen.getByRole("button", { name: "Added by" }));
+    expect(names()).toEqual(["Alpha", "Beta"]);
   });
 });

@@ -2,7 +2,7 @@ import { act, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { App, queryClient } from "./App";
-import { META, mockApi, user } from "./test-utils";
+import { META, mockApi, signedOutTestUser, user } from "./test-utils";
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 9, 31, 12, 0) });
@@ -13,6 +13,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   queryClient.clear();
+  window.history.replaceState({}, "", "/");
 });
 
 /** Goes to an address the way the browser's back and forward buttons do. */
@@ -83,5 +84,44 @@ describe("the app", () => {
 
     expect((await heading()).textContent).toBe("Contacts");
     expect(window.location.pathname).toBe("/contacts");
+  });
+});
+
+describe("signed out", () => {
+  beforeEach(async () => {
+    await signedOutTestUser();
+  });
+
+  it.each([
+    "/",
+    "/organizations",
+    "/organizations/1",
+    "/contacts",
+    "/contacts/1",
+    "/deals",
+    "/deals/1",
+    "/pipeline",
+    "/no/such/page",
+  ])("shows the sign-in screen at %s and makes no API requests", async (path) => {
+    const calls = mockApi({});
+    window.history.pushState({}, "", path);
+    render(<App />);
+    expect(await screen.findByRole("button", { name: "Sign in" })).toBeTruthy();
+    expect(screen.getByLabelText("Email")).toBeTruthy();
+    expect(screen.getByLabelText("Password")).toBeTruthy();
+    expect(screen.queryByRole("navigation", { name: "Sections" })).toBeNull();
+    expect(calls).toEqual([]);
+  });
+
+  it("returns to the requested address after signing in", async () => {
+    const calls = mockApi({ "GET /meta": META, "GET /contacts": [] });
+    window.history.pushState({}, "", "/contacts");
+    render(<App />);
+    await user().type(screen.getByLabelText("Email"), "test@example.com");
+    await user().type(screen.getByLabelText("Password"), "secret");
+    await user().click(screen.getByRole("button", { name: "Sign in" }));
+    expect((await heading()).textContent).toBe("Contacts");
+    expect(window.location.pathname).toBe("/contacts");
+    expect(calls.some((call) => call.path === "/meta")).toBe(true);
   });
 });

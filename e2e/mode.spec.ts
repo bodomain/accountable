@@ -1,6 +1,6 @@
 import type { Page, Route } from "@playwright/test";
 
-import { expect, test } from "./fixtures";
+import { expect, test, testSignedOut } from "./fixtures";
 import { addLinkedDeal, card, column, isoDay, resetToSampleData } from "./helpers";
 
 test.beforeAll(resetToSampleData);
@@ -14,60 +14,96 @@ const SURFACES = {
 };
 const FOCUS = { light: "rgb(17, 138, 178)", dark: "rgb(76, 179, 214)" };
 const SECTIONS = ["/", "/organizations", "/contacts", "/deals", "/pipeline"];
+const RAISED = { light: "rgb(255, 255, 255)", dark: "rgb(18, 64, 79)" };
 
-function modeButton(page: Page) {
-  return page.getByRole("banner").getByRole("button", { name: /^Switch to (dark|light) mode$/ });
+function menuButton(page: Page) {
+  return page.getByRole("banner").getByRole("button", { name: /^Account menu / });
+}
+
+async function expectPageMode(page: Page, mode: Mode) {
+  const colors = SURFACES[mode];
+  await expect(page.locator("html")).toHaveAttribute("data-mode", mode);
+  await expect(page.locator("html")).toHaveCSS("color-scheme", mode === "dark" ? "dark" : /^light$/);
+  await expect(page.locator("body")).toHaveCSS("background-color", colors.page);
+  await expect(page.locator("body")).toHaveCSS("color", colors.ink);
 }
 
 async function expectMode(page: Page, mode: Mode) {
-  const colors = SURFACES[mode];
-  await expect(page.locator("html")).toHaveCSS("color-scheme", mode === "dark" ? "dark" : /^(normal|light)$/);
-  await expect(page.locator("body")).toHaveCSS("background-color", colors.page);
-  await expect(page.locator("body")).toHaveCSS("color", colors.ink);
-  await expect(page.getByRole("banner")).toHaveCSS("background-color", colors.panel);
-  await expect(modeButton(page)).toHaveAccessibleName(`Switch to ${mode === "dark" ? "light" : "dark"} mode`);
+  await expectPageMode(page, mode);
+  await expect(page.getByRole("banner")).toHaveCSS("background-color", SURFACES[mode].panel);
 }
 
-/** Switches to dark mode and back, from wherever the page is. */
-async function switchBothWays(page: Page) {
-  await modeButton(page).click();
-  await expectMode(page, "dark");
-  await modeButton(page).click();
-  await expectMode(page, "light");
+async function openMenu(page: Page) {
+  await menuButton(page).click();
+  await expect(page.getByRole("menu")).toBeVisible();
 }
 
-test("the app opens in light mode, and the button switches to dark and back", async ({ page }) => {
-  // Light is the default whatever the device's own setting.
+async function chooseTheme(page: Page, label: "Light" | "Dark" | "System") {
+  await openMenu(page);
+  await page.getByRole("menuitemradio", { name: label }).click();
+  await expect(page.getByRole("menu")).toHaveCount(0);
+}
+
+async function expectThemeChoice(page: Page, label: "Light" | "Dark" | "System") {
+  await openMenu(page);
+  await expect(page.getByRole("menuitemradio", { name: label })).toHaveAttribute("aria-checked", "true");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+}
+
+test("the app opens on System and the menu follows the device's setting", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/");
   await expect(page.getByTestId("summary")).toBeVisible();
-  await expectMode(page, "light");
+  await expectMode(page, "dark");
+  await expectThemeChoice(page, "System");
 
-  await switchBothWays(page);
+  await page.emulateMedia({ colorScheme: "light" });
+  await expectMode(page, "light");
+  await expectThemeChoice(page, "System");
 });
 
-test("the choice is remembered after a reload and in a new tab", async ({ page }) => {
+test("choosing Light, Dark or System remembers it after a reload and in a new tab", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");
-  await modeButton(page).click();
-  await expectMode(page, "dark");
+  await waitForDashboard(page);
 
+  await chooseTheme(page, "Dark");
+  await expectMode(page, "dark");
+  await expectThemeChoice(page, "Dark");
   await page.reload();
   await expectMode(page, "dark");
 
   const tab = await page.context().newPage();
   await tab.goto("/pipeline");
   await expectMode(tab, "dark");
+  await expectThemeChoice(tab, "Dark");
   await tab.close();
 
-  await modeButton(page).click();
+  await chooseTheme(page, "Light");
+  await expectMode(page, "light");
+  await page.emulateMedia({ colorScheme: "dark" });
   await expectMode(page, "light");
   await page.reload();
   await expectMode(page, "light");
+
+  await chooseTheme(page, "System");
+  await expectMode(page, "dark");
+  await page.emulateMedia({ colorScheme: "light" });
+  await expectMode(page, "light");
+  await page.reload();
+  await expectMode(page, "light");
+  await expectThemeChoice(page, "System");
 });
 
-test("a saved dark choice is in place before the app's script runs", async ({ page }) => {
+async function waitForDashboard(page: Page) {
+  await expect(page.getByTestId("summary")).toBeVisible();
+}
+
+test("a saved choice is in place before the app's script runs", async ({ page }) => {
   await page.goto("/");
-  await modeButton(page).click();
+  await waitForDashboard(page);
+  await chooseTheme(page, "Dark");
   await expectMode(page, "dark");
 
   // The app's script also brings the styles, so until it runs the page has none.
@@ -89,7 +125,7 @@ test("a saved dark choice is in place before the app's script runs", async ({ pa
   await expectMode(page, "dark");
 });
 
-test("the button is on every screen and works there", async ({ page, request, expectConsoleError }) => {
+test("the menu is on every screen and works there", async ({ page, request, expectConsoleError }) => {
   expectConsoleError(/404 \(Not Found\).*\/api\/deals\/\d+/);
   expectConsoleError(/ERR_CONNECTION_REFUSED|Failed to fetch/);
   const { deal } = await addLinkedDeal(request, "Mode everywhere");
@@ -105,13 +141,19 @@ test("the button is on every screen and works there", async ({ page, request, ex
   for (const [path, heading] of screens) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1, name: heading }), path).toBeVisible();
-    await switchBothWays(page);
+    await chooseTheme(page, "Dark");
+    await expectMode(page, "dark");
+    await chooseTheme(page, "Light");
+    await expectMode(page, "light");
   }
 
   await page.route("**/api/**", (route) => route.abort("connectionrefused"));
   await page.goto("/organizations");
   await expect(page.getByRole("alert")).toHaveText("Can't reach Accountable. Check that it's still running.");
-  await switchBothWays(page);
+  await chooseTheme(page, "Dark");
+  await expectMode(page, "dark");
+  await chooseTheme(page, "Light");
+  await expectMode(page, "light");
 });
 
 test("switching keeps what's on screen", async ({ page }) => {
@@ -120,12 +162,12 @@ test("switching keeps what's on screen", async ({ page }) => {
   await expect(page).toHaveURL(/q=e/);
   const address = page.url();
   const rows = await page.locator("tbody tr").count();
-  // Far enough to tell, and not so far that the button leaves the screen.
+  // Far enough to tell, and not so far that the menu button leaves the screen.
   await page.evaluate(() => window.scrollTo(0, 20));
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(20);
   await page.evaluate(() => Object.assign(window, { notReloaded: true }));
 
-  await modeButton(page).click();
+  await chooseTheme(page, "Dark");
   await expectMode(page, "dark");
 
   expect(page.url()).toBe(address);
@@ -135,7 +177,7 @@ test("switching keeps what's on screen", async ({ page }) => {
   expect(await page.evaluate(() => "notReloaded" in window)).toBe(true);
 });
 
-test("the button can be reached by Tab, shows a focus ring, and works with Enter and Space", async ({ page }) => {
+test("the search box, menu button and theme choices are reachable by Tab with focus rings", async ({ page }) => {
   await page.goto("/organizations");
   await expect(page.locator("tbody tr").first()).toBeVisible();
 
@@ -145,21 +187,33 @@ test("the button can be reached by Tab, shows a focus ring, and works with Enter
     await expect(sections.nth(index)).toBeFocused();
   }
   await page.keyboard.press("Tab");
-  await expect(modeButton(page)).toBeFocused();
-  await expect(modeButton(page)).toHaveCSS("outline-color", FOCUS.light);
-  await expect(modeButton(page)).toHaveCSS("outline-style", "solid");
+  const search = page.getByRole("combobox", { name: "Search organizations, contacts and deals" });
+  await expect(search).toBeFocused();
+  await expect(search).toHaveCSS("outline-color", FOCUS.light);
+  await expect(search).toHaveCSS("outline-style", "solid");
+
+  await page.keyboard.press("Tab");
+  await expect(menuButton(page)).toBeFocused();
+  await expect(menuButton(page)).toHaveCSS("outline-color", FOCUS.light);
+  await expect(menuButton(page)).toHaveCSS("outline-style", "solid");
 
   await page.keyboard.press("Enter");
+  await expect(page.getByRole("menu")).toBeVisible();
+  await expect(page.getByRole("menuitemradio", { name: "Light" })).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(page.getByRole("menuitemradio", { name: "Dark" })).toBeFocused();
+  await page.keyboard.press("Enter");
   await expectMode(page, "dark");
-  await expect(modeButton(page)).toBeFocused();
-  await expect(modeButton(page)).toHaveCSS("outline-color", FOCUS.dark);
+  await expect(menuButton(page)).toBeFocused();
+  await expect(menuButton(page)).toHaveCSS("outline-color", FOCUS.dark);
 
   await page.keyboard.press("Space");
-  await expectMode(page, "light");
-  await expect(modeButton(page)).toHaveCSS("outline-color", FOCUS.light);
+  await expect(page.getByRole("menu")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await expect(menuButton(page)).toBeFocused();
 });
 
-const RAISED = { light: "rgb(255, 255, 255)", dark: "rgb(18, 64, 79)" };
 const WON = {
   light: { fill: "rgb(7, 59, 76)", text: "rgb(205, 216, 219)" },
   dark: { fill: "rgb(205, 216, 219)", text: "rgb(7, 59, 76)" },
@@ -184,10 +238,13 @@ async function saveDealFromItsPage(page: Page, id: number) {
   await expect(page.getByRole("dialog")).toHaveCount(0);
 }
 
-test("dialogs, picker lists, chart tooltips and messages follow the mode", async ({ page, request }) => {
+test("dialogs, picker lists, chart tooltips, search, the menu and messages follow the mode", async ({
+  page,
+  request,
+}) => {
   const { deal } = await addLinkedDeal(request, "Floating");
   await page.goto("/deals");
-  await modeButton(page).click();
+  await chooseTheme(page, "Dark");
   await expectMode(page, "dark");
 
   await page.getByRole("button", { name: "Add deal" }).click();
@@ -205,6 +262,18 @@ test("dialogs, picker lists, chart tooltips and messages follow the mode", async
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
+  const search = page.getByRole("combobox", { name: "Search organizations, contacts and deals" });
+  await search.fill("Floating");
+  const results = page.getByRole("listbox");
+  await expect(results).toBeVisible();
+  await expect(results).toHaveCSS("background-color", RAISED.dark);
+  await page.keyboard.press("Escape");
+  await expect(results).toHaveCount(0);
+
+  await openMenu(page);
+  await expect(page.getByRole("menu")).toHaveCSS("background-color", RAISED.dark);
+  await page.keyboard.press("Escape");
+
   await page.goto("/");
   const revenue = page.getByRole("img", { name: /^Revenue won per month/ });
   const box = (await revenue.boundingBox())!;
@@ -215,10 +284,16 @@ test("dialogs, picker lists, chart tooltips and messages follow the mode", async
   await saveDealFromItsPage(page, deal.id);
   await expectMessage(page, "Deal saved.", "dark");
 
-  await modeButton(page).click();
+  await chooseTheme(page, "Light");
   await expectMode(page, "light");
   await saveDealFromItsPage(page, deal.id);
   await expectMessage(page, "Deal saved.", "light");
+
+  await search.fill("Floating");
+  await expect(page.getByRole("listbox")).toHaveCSS("background-color", RAISED.light);
+  await page.keyboard.press("Escape");
+  await openMenu(page);
+  await expect(page.getByRole("menu")).toHaveCSS("background-color", RAISED.light);
 });
 
 test("the Won stage and late cards take their dark colors", async ({ page, request }) => {
@@ -227,7 +302,7 @@ test("the Won stage and late cards take their dark colors", async ({ page, reque
 
   for (const mode of ["light", "dark"] as const) {
     await page.goto("/pipeline");
-    if (mode === "dark") await modeButton(page).click();
+    if (mode === "dark") await chooseTheme(page, "Dark");
     await expectMode(page, mode);
     const head = column(page, "won").locator("div").first();
     await expect(head).toHaveCSS("background-color", WON[mode].fill);
@@ -341,18 +416,25 @@ for (const mode of ["light", "dark"] as const) {
     ];
     await addLinkedDeal(request, `Late for the ${mode} sweep`, { close_date: isoDay(-3) });
 
-    const screens: { path: string; ready: (page: Page) => Promise<void> }[] = [
-      { path: "/", ready: (page) => expect(page.getByTestId("follow-up").first()).toBeVisible() },
+    const screens: { label: string; path: string; ready: (page: Page) => Promise<void> }[] = [
+      { label: "dashboard", path: "/", ready: (page) => expect(page.getByTestId("follow-up").first()).toBeVisible() },
       ...["/organizations", "/contacts?status=lead", "/deals"].map((path) => ({
+        label: path,
         path,
         ready: (page: Page) => expect(page.locator("tbody tr").first()).toBeVisible(),
       })),
       ...records.map((path) => ({
+        label: path,
         path,
         ready: (page: Page) => expect(page.getByTestId("timeline-entry").first()).toBeVisible(),
       })),
-      { path: "/pipeline", ready: (page) => expect(card(page, `Late for the ${mode} sweep`)).toBeVisible() },
       {
+        label: "pipeline",
+        path: "/pipeline",
+        ready: (page) => expect(card(page, `Late for the ${mode} sweep`)).toBeVisible(),
+      },
+      {
+        label: "deal form errors",
         path: "/deals",
         ready: async (page) => {
           await page.getByRole("button", { name: "Add deal" }).click();
@@ -361,24 +443,57 @@ for (const mode of ["light", "dark"] as const) {
         },
       },
       {
+        label: "delete dialog",
         path: records[2],
         ready: async (page) => {
           await page.getByRole("button", { name: "Delete", exact: true }).click();
           await expect(page.getByRole("alertdialog")).toContainText("This can't be undone.");
         },
       },
+      {
+        label: "search results",
+        path: "/",
+        ready: async (page) => {
+          await page.getByRole("combobox", { name: "Search organizations, contacts and deals" }).fill("Harbor");
+          await expect(page.getByRole("option").first()).toBeVisible();
+        },
+      },
+      {
+        label: "user menu",
+        path: "/",
+        ready: async (page) => {
+          await page.getByRole("button", { name: /^Account menu / }).click();
+          await expect(page.getByRole("menu")).toBeVisible();
+        },
+      },
     ];
 
     await page.goto("/");
-    if (mode === "dark") await modeButton(page).click();
+    if (mode === "dark") await chooseTheme(page, "Dark");
     const low: Record<string, LowContrast[]> = {};
     for (const screen of screens) {
       await page.goto(screen.path);
       await expectMode(page, mode);
       await screen.ready(page);
       const found = await findLowContrast(page);
-      if (found.length) low[screen.path] = found;
+      if (found.length) low[screen.label] = found;
     }
     expect(low).toEqual({});
   });
+
+  testSignedOut(`the sign-in screen follows ${mode} mode and meets the contrast rules`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce", colorScheme: mode });
+    await page.goto("/");
+    await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+    await expectPageMode(page, mode);
+    expect(await findLowContrast(page)).toEqual([]);
+  });
 }
+
+testSignedOut("a saved theme applies to the sign-in screen instead of the device setting", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.addInitScript(() => localStorage.setItem("accountable-mode", "light"));
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+  await expectPageMode(page, "light");
+});

@@ -20,6 +20,8 @@ function deal(id: number, name: string, stage: Stage, extra: Partial<Deal> = {})
     expected_revenue: 50,
     close_date: "2031-05-06",
     position: id,
+    created_by: "Test User",
+    updated_by: "Test User",
     ...extra,
   };
 }

@@ -4,11 +4,11 @@ import { networkInterfaces } from "node:os";
 import path from "node:path";
 
 import { expect, test } from "./fixtures";
-import { ROOT, addLinkedDeal, stack } from "./helpers";
+import { AUTH_HEADERS, ROOT, addLinkedDeal, stack } from "./helpers";
 
-// There's no sign-in, so these are what keep customer data on this computer. They go
-// through the Vite address on purpose: it's the one the browser uses, and the backend's
-// own checks can't see what Vite adds in front of it.
+// These keep customer data on this computer and behind sign-in. They go through the
+// Vite address on purpose: it's the one the browser uses, and the backend's own checks
+// can't see what Vite adds in front of it.
 
 type Reply = { status: number; headers: http.IncomingHttpHeaders; body: Buffer };
 
@@ -36,6 +36,43 @@ const OTHER_ORIGINS = [
   "null",
 ];
 const API_READS = ["/api/meta", "/api/organizations", "/api/contacts", "/api/deals", "/api/dashboard"];
+
+test("signed-out API requests are refused through both servers", async () => {
+  for (const port of [stack.webPort, stack.apiPort]) {
+    for (const route of API_READS) {
+      const reply = await send(port, route);
+      expect(reply.status, `${port} ${route}`).toBe(401);
+    }
+  }
+});
+
+test("signed-in API requests work with a bearer token", async () => {
+  for (const route of API_READS) {
+    const reply = await send(stack.apiPort, route, AUTH_HEADERS);
+    expect(reply.status, route).toBe(200);
+  }
+});
+
+test("the config script is public and exposes only public values", async () => {
+  for (const port of [stack.webPort, stack.apiPort]) {
+    const reply = await send(port, "/config.js");
+    expect(reply.status).toBe(200);
+    const script = reply.body.toString();
+    expect(script).toContain("window.AccountableConfig");
+    expect(script).toContain("accountable-test-token");
+    expect(script).not.toContain("DATABASE_URL");
+    expect(script).not.toContain("postgres");
+  }
+});
+
+test("cross-origin replies stay unreadable even when signed in", async () => {
+  for (const origin of OTHER_ORIGINS) {
+    for (const route of API_READS) {
+      const reply = await send(stack.apiPort, route, { origin, ...AUTH_HEADERS });
+      expect(reply.headers["access-control-allow-origin"], `${origin} ${route}`).toBeUndefined();
+    }
+  }
+});
 
 for (const origin of OTHER_ORIGINS) {
   test(`a page from ${origin} isn't allowed to read replies`, async () => {
@@ -131,7 +168,7 @@ test("a wrong host is refused, whichever server it reaches", async () => {
 
 test("the local addresses are what's accepted", async () => {
   for (const host of [`localhost:${stack.webPort}`, `127.0.0.1:${stack.webPort}`]) {
-    expect((await send(stack.webPort, "/api/meta", { host })).status).toBe(200);
+    expect((await send(stack.webPort, "/api/meta", { host, ...AUTH_HEADERS })).status).toBe(200);
   }
 });
 

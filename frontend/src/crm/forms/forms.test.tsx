@@ -21,6 +21,8 @@ const ORGANIZATION: OrganizationDetail = {
   website: null,
   industry: null,
   notes: null,
+  created_by: "Sample data",
+  updated_by: "Sample data",
   contacts: [],
   deals: [],
 };
@@ -33,6 +35,8 @@ const CONTACT: ContactDetail = {
   organization_id: 1,
   organization_name: "Harbor & Pine",
   status: "lead",
+  created_by: "Sample data",
+  updated_by: "Sample data",
   deals: [],
 };
 const DEAL: Deal = {
@@ -48,6 +52,8 @@ const DEAL: Deal = {
   expected_revenue: 11880,
   close_date: "2026-12-18",
   position: 0,
+  created_by: "Sample data",
+  updated_by: "Sample data",
 };
 const ENTRY: TimelineEntry = {
   kind: "activity",
@@ -58,6 +64,7 @@ const ENTRY: TimelineEntry = {
   follow_up_date: "2026-11-20",
   follow_up_done: true,
   about: { kind: "deal", id: 5, name: "Annual support" },
+  created_by: "Sample data",
 };
 
 type Case = {

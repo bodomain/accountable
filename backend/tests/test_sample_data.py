@@ -205,3 +205,10 @@ def test_won_and_lost_columns_start_newest_first(seeded):
         column = sorted((row for row in seeded["deals"] if row.stage == stage), key=lambda row: row.position)
         dates = [row.close_date for row in column]
         assert dates == sorted(dates, reverse=True)
+
+
+def test_sample_records_show_who_added_and_changed_them(seeded):
+    for name in ("organizations", "contacts", "deals", "activities"):
+        rows = seeded[name]
+        assert rows
+        assert all(row.created_by == "Sample data" and row.updated_by == "Sample data" for row in rows), name

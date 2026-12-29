@@ -11,10 +11,25 @@ from typing import TypedDict
 
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import URL, Connection, Engine, MetaData, create_engine, event
+from sqlalchemy import (
+    URL,
+    Column,
+    Connection,
+    Engine,
+    MetaData,
+    String,
+    Table,
+    create_engine,
+    event,
+    func,
+    inspect,
+    select,
+)
+from sqlalchemy.engine import make_url
+
+from accountable.settings import get_settings
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_PATH = ROOT / "data" / "accountable.db"
 MIGRATIONS = Path(__file__).parent / "migrations"
 
 metadata = MetaData(
@@ -40,9 +55,11 @@ TABLE_OPTIONS: TableOptions = {"sqlite_autoincrement": True}
 _write_lock = threading.Lock()
 _engine: Engine | None = None
 
+_alembic_history = Table("alembic_version", MetaData(), Column("version_num", String(64)))
+
 
 def utc_now() -> datetime:
-    """The time in UTC, with no zone attached, which is how SQLite stores it."""
+    """The time in UTC, with no zone attached, which is how both stores keep it."""
     return datetime.now(UTC).replace(tzinfo=None)
 
 
@@ -51,11 +68,17 @@ def local_today() -> date:
 
 
 def database_path() -> Path:
-    return Path(os.environ.get("ACCOUNTABLE_DB") or DEFAULT_PATH).resolve()
+    value = os.environ.get("ACCOUNTABLE_DB")
+    if not value:
+        raise RuntimeError("ACCOUNTABLE_DB isn't set.")
+    return Path(value).resolve()
 
 
-def _make_engine(path: Path, *, foreign_keys: bool = True, **connect_args: object) -> Engine:
-    made = create_engine(URL.create("sqlite", database=str(path)), connect_args={"timeout": 30, **connect_args})
+def _make_sqlite_engine(path: Path, *, foreign_keys: bool = True, autocommit: object = None) -> Engine:
+    options: dict[str, object] = {"connect_args": {"timeout": 30}}
+    if autocommit is not None:
+        options["connect_args"] = {**options["connect_args"], "autocommit": autocommit}
+    made = create_engine(URL.create("sqlite", database=str(path)), **options)
 
     @event.listens_for(made, "connect")
     def set_foreign_keys(connection: sqlite3.Connection, _record: object) -> None:
@@ -64,10 +87,26 @@ def _make_engine(path: Path, *, foreign_keys: bool = True, **connect_args: objec
     return made
 
 
+def _make_postgres_engine(url: str) -> Engine:
+    address = make_url(url).set(drivername="postgresql+psycopg")
+    return create_engine(
+        address,
+        pool_pre_ping=True,
+        pool_recycle=300,
+        connect_args={"prepare_threshold": None},
+    )
+
+
 def engine() -> Engine:
     global _engine
     if _engine is None:
-        _engine = _make_engine(database_path())
+        if os.environ.get("ACCOUNTABLE_DB"):
+            _engine = _make_sqlite_engine(database_path())
+        else:
+            address = get_settings().database_url
+            if not address:
+                raise RuntimeError("ACCOUNTABLE_DB isn't set and DATABASE_URL is missing.")
+            _engine = _make_postgres_engine(address)
     return _engine
 
 
@@ -92,6 +131,12 @@ def writing() -> Generator[Connection]:
         yield connection
 
 
+def _alembic_config() -> Config:
+    config = Config()
+    config.set_main_option("script_location", str(MIGRATIONS).replace("%", "%%"))
+    return config
+
+
 def _upgrade(path: Path, revision: str = "head") -> None:
     """Runs the migrations in one transaction, so one that stops partway changes nothing.
 
@@ -100,9 +145,8 @@ def _upgrade(path: Path, revision: str = "head") -> None:
     rules, blanking links and deleting activities. Autocommit off is what puts
     those table changes inside the transaction.
     """
-    config = Config()
-    config.set_main_option("script_location", str(MIGRATIONS).replace("%", "%%"))
-    migrating = _make_engine(path, foreign_keys=False, autocommit=False)
+    config = _alembic_config()
+    migrating = _make_sqlite_engine(path, foreign_keys=False, autocommit=False)
     try:
         with migrating.begin() as connection:
             config.attributes["connection"] = connection
@@ -111,15 +155,14 @@ def _upgrade(path: Path, revision: str = "head") -> None:
         migrating.dispose()
 
 
-def prepare_database(fill_new: Callable[[Connection], None]) -> bool:
-    """Bring the database up to date, building it first if it's new.
+def _has_migration_history(target: Engine) -> bool:
+    if not inspect(target).has_table(_alembic_history.name):
+        return False
+    with target.connect() as connection:
+        return connection.execute(select(func.count()).select_from(_alembic_history)).scalar_one() > 0
 
-    "New" means the file isn't there, so an emptied database stays empty. A new
-    one is built under a temporary name and renamed once it's finished, so a
-    first start that's interrupted leaves nothing that looks like a database.
 
-    Returns True if the database was just built.
-    """
+def _prepare_sqlite(fill_new: Callable[[Connection], None]) -> bool:
     path = database_path()
     path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -131,7 +174,7 @@ def prepare_database(fill_new: Callable[[Connection], None]) -> bool:
     building.unlink(missing_ok=True)
     building.with_name(f"{building.name}-journal").unlink(missing_ok=True)
 
-    target = _make_engine(building)
+    target = _make_sqlite_engine(building)
     try:
         _upgrade(building)
         with target.begin() as connection:
@@ -143,3 +186,33 @@ def prepare_database(fill_new: Callable[[Connection], None]) -> bool:
     target.dispose()
     os.replace(building, path)
     return True
+
+
+def _prepare_postgres(fill_new: Callable[[Connection], None]) -> bool:
+    address = get_settings().database_url
+    if not address:
+        raise RuntimeError("DATABASE_URL isn't set.")
+    target = _make_postgres_engine(address)
+    try:
+        created = not _has_migration_history(target)
+        config = _alembic_config()
+        with target.begin() as connection:
+            config.attributes["connection"] = connection
+            command.upgrade(config, "head")
+            if created:
+                fill_new(connection)
+        return created
+    finally:
+        target.dispose()
+
+
+def prepare_database(fill_new: Callable[[Connection], None]) -> bool:
+    """Bring the configured database up to date, building it first if it's new.
+
+    A SQLite file is new when the file isn't there. A Postgres database is new when
+    its migration history is missing, not when its tables are empty, so an emptied
+    database stays empty after a restart. Returns True if the database was just built.
+    """
+    if os.environ.get("ACCOUNTABLE_DB"):
+        return _prepare_sqlite(fill_new)
+    return _prepare_postgres(fill_new)

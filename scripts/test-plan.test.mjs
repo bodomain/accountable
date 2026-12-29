@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { MAX_WORKERS, chooseWorkers, stackFor } from "./test-plan.mjs";
+import {
+  MAX_WORKERS,
+  TEST_AUTH,
+  TEST_AUTH_ENV,
+  TEST_AUTH_SESSION,
+  TEST_AUTH_STORAGE_KEY,
+  chooseWorkers,
+  stackFor,
+  testEnvironment,
+} from "./test-plan.mjs";
 
 describe("chooseWorkers", () => {
   it("uses 6 workers on 10 cores, the most that still made the tests faster", () => {
@@ -55,5 +64,39 @@ describe("stackFor", () => {
     expect(new Set(all).size).toBe(all.length);
     expect(all).not.toContain(5173);
     expect(all).not.toContain(8765);
+  });
+});
+
+describe("the fixed test-only auth contract", () => {
+  it("names one test user, token and storage key", () => {
+    expect(TEST_AUTH).toEqual({
+      token: "accountable-test-token",
+      name: "Test User",
+      email: "test@example.com",
+    });
+    expect(TEST_AUTH_STORAGE_KEY).toBe("accountable-test-auth");
+    expect(TEST_AUTH_SESSION).toEqual({
+      name: "Test User",
+      email: "test@example.com",
+      token: "accountable-test-token",
+    });
+  });
+
+  it("turns test auth on and removes real Supabase settings from child environments", () => {
+    const env = testEnvironment({
+      DATABASE_URL: "postgresql://real",
+      SUPABASE_URL: "https://real.supabase.co",
+      SUPABASE_PUBLISHABLE_KEY: "sb_publishable_real",
+      PATH: "/bin",
+    });
+    expect(env).toMatchObject({
+      PATH: "/bin",
+      ...TEST_AUTH_ENV,
+      ACCOUNTABLE_TEST_AUTH: "1",
+      ACCOUNTABLE_TEST_TOKEN: "accountable-test-token",
+    });
+    expect(env.DATABASE_URL).toBeUndefined();
+    expect(env.SUPABASE_URL).toBeUndefined();
+    expect(env.SUPABASE_PUBLISHABLE_KEY).toBeUndefined();
   });
 });

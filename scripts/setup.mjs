@@ -2,7 +2,7 @@
 // Node built-ins only: on the first run, no npm package is installed yet.
 
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -11,8 +11,47 @@ export const MIN_NODE_MAJOR = 24;
 
 // npm writes package-lock.json and the hidden lockfile within a millisecond of
 // each other, so a straight "is it newer" check could reinstall for no reason,
-// and a needless install is what would break an offline start.
+// and a needless install would slow every start.
 export const LOCKFILE_MARGIN_MS = 2000;
+
+export const REQUIRED_SETTINGS = ["DATABASE_URL", "SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY"];
+
+/** Reads KEY=VALUE lines from a .env file's text. */
+export function parseEnvFile(text) {
+  const values = {};
+  for (const line of text.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
+    const withoutExport = trimmed.startsWith("export ") ? trimmed.slice(7).trim() : trimmed;
+    const equals = withoutExport.indexOf("=");
+    if (equals < 1) continue;
+    const key = withoutExport.slice(0, equals).trim();
+    let value = withoutExport.slice(equals + 1).trim();
+    if (
+      value.length >= 2 &&
+      ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'")))
+    ) {
+      value = value.slice(1, -1);
+    }
+    values[key] = value;
+  }
+  return values;
+}
+
+/** Reads the repo-root .env when it exists, and nothing when it doesn't. */
+export function readEnvFile(file = path.join(ROOT, ".env")) {
+  try {
+    return parseEnvFile(readFileSync(file, "utf8"));
+  } catch {
+    return {};
+  }
+}
+
+/** Which of the three Supabase settings are blank or missing from .env. */
+export function missingSettings(file = path.join(ROOT, ".env")) {
+  const values = readEnvFile(file);
+  return REQUIRED_SETTINGS.filter((name) => !values[name]);
+}
 
 const UV_HELP = "Install uv from https://docs.astral.sh/uv/getting-started/installation/ and try again.";
 const NODE_HELP = "Install the current LTS from https://nodejs.org and try again.";

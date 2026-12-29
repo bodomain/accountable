@@ -63,6 +63,13 @@ export function Contacts() {
         width: "w-[130px]",
         cell: (row) => (row.last_activity ? formatDate(row.last_activity) : ""),
       },
+      {
+        id: "created_by",
+        header: "Added by",
+        value: (row) => row.created_by,
+        searchable: true,
+        width: "w-[140px]",
+      },
     ],
     [],
   );

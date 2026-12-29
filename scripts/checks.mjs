@@ -10,11 +10,11 @@
 
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
-import { availableParallelism, tmpdir, totalmem } from "node:os";
+import { availableParallelism, freemem, tmpdir } from "node:os";
 import path from "node:path";
 
 import { ROOT, setup, start } from "./setup.mjs";
-import { chooseWorkers } from "./test-plan.mjs";
+import { chooseWorkers, testEnvironment } from "./test-plan.mjs";
 import { readPlaywright, readPytest, readVitest, summarize } from "./test-report.mjs";
 
 const node = process.execPath;
@@ -138,7 +138,7 @@ function chooseBrowserWorkers() {
   try {
     return chooseWorkers({
       cores: availableParallelism(),
-      memoryGb: totalmem() / 2 ** 30,
+      memoryGb: freemem() / 2 ** 30,
       requested: process.env.ACCOUNTABLE_TEST_WORKERS,
     });
   } catch (error) {
@@ -161,7 +161,7 @@ export async function runChecks({ withCodeChecks, withBrowserTests, failuresOnly
   const text = (file) => readFileSync(report(file), "utf8");
 
   const env = {
-    ...process.env,
+    ...testEnvironment(),
     ACCOUNTABLE_DB: report("test.db"),
     // Kept between runs to save filling it each time, and apart from the cache npm run dev uses.
     ACCOUNTABLE_VITE_CACHE: path.join(ROOT, "node_modules", ".vite-test"),

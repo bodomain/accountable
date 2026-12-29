@@ -34,6 +34,8 @@ export type Organization = {
   website: string | null;
   industry: string | null;
   notes: string | null;
+  created_by: string;
+  updated_by: string;
 };
 export type OrganizationRow = Organization & {
   contact_count: number;
@@ -52,6 +54,8 @@ export type Contact = {
   organization_id: number | null;
   organization_name: string | null;
   status: Status;
+  created_by: string;
+  updated_by: string;
 };
 export type ContactRow = Contact & { last_activity: string | null };
 export type ContactDetail = Contact & { deals: LinkedDeal[] };
@@ -69,6 +73,8 @@ export type Deal = {
   expected_revenue: number;
   close_date: string;
   position: number;
+  created_by: string;
+  updated_by: string;
 };
 export type MoveResult = { deal: Deal; changes: { close_date: string | null; new_customer: string | null } };
 
@@ -82,6 +88,7 @@ export type TimelineEntry = {
   follow_up_date: string | null;
   follow_up_done: boolean;
   about: About;
+  created_by: string | null;
 };
 export type Timeline = { entries: TimelineEntry[]; total: number };
 
@@ -94,9 +101,18 @@ export type Activity = {
   occurred_at: string;
   follow_up_date: string | null;
   follow_up_done: boolean;
+  created_by: string;
+  updated_by: string;
 };
 
-export type FollowUp = { id: number; description: string; follow_up_date: string; overdue: boolean; about: About };
+export type FollowUp = {
+  id: number;
+  description: string;
+  follow_up_date: string;
+  overdue: boolean;
+  about: About;
+  created_by: string;
+};
 
 export type Dashboard = {
   today: string;

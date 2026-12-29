@@ -81,6 +81,7 @@ def follow_ups(conn, today: date) -> schemas.FollowUps:
             contacts.c.name.label("contact_name"),
             activities.c.deal_id,
             deals.c.name.label("deal_name"),
+            activities.c.created_by,
         )
         .select_from(timeline.activities_with_names)
         .where(and_(activities.c.follow_up_date.is_not(None), activities.c.follow_up_done.is_(False)))
@@ -97,6 +98,7 @@ def follow_ups(conn, today: date) -> schemas.FollowUps:
                 if row.deal_id is not None
                 else schemas.About(kind="contact", id=row.contact_id, name=row.contact_name)
             ),
+            created_by=row.created_by,
         )
         for row in rows
     ]

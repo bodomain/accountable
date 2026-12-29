@@ -208,3 +208,18 @@ def test_a_new_follow_up_shows_at_once(api, make):
 
 def test_the_dashboard_uses_the_fixed_today(api):
     assert dashboard(api)["today"] == "2026-10-31"
+
+
+def test_follow_ups_and_recent_activity_show_who_added_them(api, make):
+    deal = make.deal()
+    api.post(
+        "/api/activities",
+        json={"deal_id": deal, "description": "Call back", "follow_up_date": "2026-11-02"},
+    )
+    body = dashboard(api)
+    assert body["follow_ups"]["items"][0]["created_by"] == "Test User"
+    assert body["recent"][0]["created_by"] == "Test User"
+
+    api.post(f"/api/deals/{deal}/move", json={"stage": "qualified"})
+    stage_change = next(entry for entry in dashboard(api)["recent"] if entry["kind"] == "stage_change")
+    assert stage_change.get("created_by") is None

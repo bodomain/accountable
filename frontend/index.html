@@ -3,17 +3,34 @@
   <head>
     <meta charset="utf-8" />
     <script>
-      // A saved dark choice goes on before anything draws, so light mode never flashes
-      // first. It does what lib/mode.ts does, with the same key, and stays light if
-      // storage can't be read.
-      try {
-        if (localStorage.getItem("accountable-mode") === "dark") {
-          document.documentElement.dataset.mode = "dark";
-          document.documentElement.style.colorScheme = "dark";
+      // Applies the saved theme, or System, before anything draws, so the wrong mode
+      // never flashes first. It does what lib/mode.ts does, with the same key, and
+      // falls back to System when storage can't be read.
+      (function () {
+        var key = "accountable-mode";
+        var choice = "system";
+        try {
+          var saved = localStorage.getItem(key);
+          if (saved === "light" || saved === "dark" || saved === "system") choice = saved;
+        } catch {
+          // System, then.
         }
-      } catch {
-        // Light mode, then.
-      }
+        function apply() {
+          var dark =
+            choice === "system"
+              ? typeof window.matchMedia === "function" && window.matchMedia("(prefers-color-scheme: dark)").matches
+              : choice === "dark";
+          var mode = dark ? "dark" : "light";
+          document.documentElement.dataset.mode = mode;
+          document.documentElement.style.colorScheme = mode;
+        }
+        apply();
+        if (choice === "system" && typeof window.matchMedia === "function") {
+          var media = window.matchMedia("(prefers-color-scheme: dark)");
+          if (media.addEventListener) media.addEventListener("change", apply);
+          else if (media.addListener) media.addListener(apply);
+        }
+      })();
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" href="data:," />

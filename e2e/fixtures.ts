@@ -1,5 +1,6 @@
 import { expect, test as base, type Page } from "@playwright/test";
 
+import { TEST_AUTH, TEST_AUTH_SESSION, TEST_AUTH_STORAGE_KEY } from "../scripts/test-plan.mjs";
 import { stack } from "./helpers";
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
@@ -24,8 +25,17 @@ function watchStateOf(page: Page): WatchState {
   return watchState;
 }
 
-export const test = base.extend<Fixtures>({
+const appTest = base.extend<Fixtures>({
   baseURL: `http://127.0.0.1:${stack.webPort}`,
+
+  request: async ({ playwright }, use) => {
+    const request = await playwright.request.newContext({
+      baseURL: `http://127.0.0.1:${stack.webPort}`,
+      extraHTTPHeaders: { Authorization: `Bearer ${TEST_AUTH.token}` },
+    });
+    await use(request);
+    await request.dispose();
+  },
 
   expectConsoleError: async ({ page }, use) => {
     await use((pattern) => watchStateOf(page).allowed.push(pattern));
@@ -58,5 +68,29 @@ export const test = base.extend<Fixtures>({
     { auto: true },
   ],
 });
+
+/** Signed in through the test-only auth session by default. */
+export const test = appTest.extend({
+  page: async ({ page }, use) => {
+    await page.addInitScript(
+      ({ key, session }) => {
+        try {
+          // Seed only once per tab, so signing out and reloading stays signed out.
+          if (!sessionStorage.getItem("accountable-test-auth-seeded")) {
+            localStorage.setItem(key, session);
+            sessionStorage.setItem("accountable-test-auth-seeded", "1");
+          }
+        } catch {
+          // Storage can be off; the test will notice when it can't sign in.
+        }
+      },
+      { key: TEST_AUTH_STORAGE_KEY, session: JSON.stringify(TEST_AUTH_SESSION) },
+    );
+    await use(page);
+  },
+});
+
+/** Starts signed out, for tests that exercise the sign-in screen. */
+export const testSignedOut = appTest;
 
 export { expect };

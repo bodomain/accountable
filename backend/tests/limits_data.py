@@ -35,6 +35,8 @@ def fill(conn: Connection, today: date) -> None:
                 "name": f"Organization {number:03d} and Partners Holdings",
                 "website": f"https://org{number}.example",
                 "industry": f"Industry {number % 12}",
+                "created_by": "Sample data",
+                "updated_by": "Sample data",
             }
             for number in range(ORGANIZATIONS)
         ],
@@ -50,6 +52,8 @@ def fill(conn: Connection, today: date) -> None:
                 "job_title": f"Job title {number % 20}",
                 "organization_id": organization_ids[number % ORGANIZATIONS],
                 "status": ("lead", "qualified", "customer")[number % 3],
+                "created_by": "Sample data",
+                "updated_by": "Sample data",
             }
             for number in range(CONTACTS)
         ],
@@ -76,6 +80,7 @@ def fill(conn: Connection, today: date) -> None:
             },
             today=today,
             now=now,
+            by="Sample data",
         )
         path = [
             step
@@ -83,7 +88,7 @@ def fill(conn: Connection, today: date) -> None:
             if stage not in rules.OPEN_STAGES or rules.OPEN_STAGES.index(step) <= rules.OPEN_STAGES.index(stage)
         ]
         for step in [*path, stage]:
-            rules.change_stage(conn, deal_id, step, today=close if step == stage else today, now=now)
+            rules.change_stage(conn, deal_id, step, today=close if step == stage else today, now=now, by="Sample data")
         deal_ids.append(deal_id)
 
     rows = []
@@ -99,6 +104,8 @@ def fill(conn: Connection, today: date) -> None:
                 "occurred_at": now - timedelta(minutes=number * 37),
                 "follow_up_date": today + timedelta(days=number % 40 - 20) if waiting else None,
                 "follow_up_done": False,
+                "created_by": "Sample data",
+                "updated_by": "Sample data",
             }
         )
     conn.execute(insert(activities), rows)

@@ -16,6 +16,8 @@ function contact(id: number, name: string, extra: Partial<ContactRow> = {}): Con
     organization_id: 1,
     organization_name: "Harbor & Pine",
     status: "lead",
+    created_by: "Sample data",
+    updated_by: "Sample data",
     last_activity: null,
     ...extra,
   };
@@ -133,7 +135,7 @@ describe("the status filter", () => {
     await showContacts();
     await screen.findByRole("link", { name: "Sam Carter" });
     await user().click(statusButton("Qualified"));
-    await user().type(screen.getByRole("searchbox"), "sam");
+    await user().type(screen.getByRole("searchbox"), "sam carter");
     expect(screen.getByText("No contacts match.")).toBeTruthy();
 
     await user().click(screen.getByRole("button", { name: "Clear search" }));
@@ -204,5 +206,19 @@ describe("a contacts table that can't be read", () => {
     broken = false;
     await user().click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("link", { name: "Sam Carter" })).toBeTruthy();
+  });
+});
+
+describe("who added each contact", () => {
+  it("shows the Added by column and sorts by it", async () => {
+    const amy = contact(1, "Amy", { created_by: "Zed" });
+    const zoe = contact(2, "Zoe", { created_by: "Abe" });
+    await showContacts([amy, zoe]);
+    expect(await screen.findByRole("columnheader", { name: "Added by" })).toBeTruthy();
+    expect((await rowOf("Amy")).getByText("Zed")).toBeTruthy();
+    await user().click(screen.getByRole("button", { name: "Added by" }));
+    expect(names()).toEqual(["Zoe", "Amy"]);
+    await user().click(screen.getByRole("button", { name: "Added by" }));
+    expect(names()).toEqual(["Amy", "Zoe"]);
   });
 });

@@ -30,6 +30,8 @@ function deal(id: number, stage: Stage = "new"): Deal {
     expected_revenue: 50,
     close_date: "2026-12-18",
     position: id,
+    created_by: "Test User",
+    updated_by: "Test User",
   };
 }
 
@@ -243,6 +245,7 @@ describe("ticks", () => {
       follow_up_date: "2999-01-02",
       follow_up_done: done,
       about: { kind: "deal" as const, id: 7, name: "Annual support" },
+      created_by: "Test User",
     });
     return {
       pages: [
@@ -260,6 +263,7 @@ describe("ticks", () => {
       follow_up_date: "2999-01-02",
       overdue: false,
       about: { kind: "deal" as const, id: 7, name: "x" },
+      created_by: "Test User",
     };
   }
 
