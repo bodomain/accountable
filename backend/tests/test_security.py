@@ -21,6 +21,13 @@ def test_the_render_host_is_accepted(monkeypatch):
     assert client("https://accountable.onrender.com").get("/api/meta").status_code == 200
 
 
+def test_extra_allowed_hosts_are_accepted(monkeypatch):
+    monkeypatch.setenv("ACCOUNTABLE_ALLOWED_HOSTS", "deephold.de, www.DeepHold.de")
+    assert client("https://deephold.de").get("/api/meta").status_code == 200
+    assert client("https://www.deephold.de").get("/api/meta").status_code == 200
+    assert client("https://evil.example").get("/api/meta").status_code == 400
+
+
 def test_a_wrong_host_is_refused():
     assert client("http://evil.example").get("/api/meta").status_code == 400
 

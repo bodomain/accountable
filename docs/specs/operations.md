@@ -10,7 +10,7 @@
 
 ## Deployment
 
-- **C8.** Accountable deploys to Render's free plan as one web service described by `render.yaml`: it builds the frontend, starts FastAPI, which serves the built frontend, the API and the config script, and answers at its `onrender.com` address. Migrations run when the service starts.
+- **C8.** Accountable deploys to Render's free plan as one web service described by `render.yaml`: it builds the frontend, starts FastAPI, which serves the built frontend, the API and the config script, and answers at its `onrender.com` address. Migrations run when the service starts. A custom domain is added in Render's Custom Domains settings and its hostnames are listed in `ACCOUNTABLE_ALLOWED_HOSTS`.
 - **C9.** The three settings `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` are entered in Render, not written in `render.yaml`. The browser only receives the Supabase URL and publishable key, never `DATABASE_URL`.
 - **C10.** The built app can run on this computer the way Render runs it: one FastAPI service serves the built frontend and the API, after migrations run, signed in against Supabase.
 

@@ -219,7 +219,7 @@ There are no backups or export in Accountable. Everything lives in the Supabase 
 
 ### Deploy to Render
 
-`render.yaml` describes one free Render web service: it builds the frontend, syncs the backend, starts FastAPI serving the built frontend, the API and `/config.js`, and runs migrations when it starts. Enter `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in Render's settings; they aren't in `render.yaml`. Leave the branch unset when creating the Blueprint so Render deploys the branch you choose, and turn on deploying after CI passes.
+`render.yaml` describes one free Render web service: it builds the frontend, syncs the backend, starts FastAPI serving the built frontend, the API and `/config.js`, and runs migrations when it starts. Enter `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in Render's settings; they aren't in `render.yaml`. Leave the branch unset when creating the Blueprint so Render deploys the branch you choose, and turn on deploying after CI passes. For a custom domain, add it in Render's Custom Domains settings and list its hostnames, comma-separated, in the service's `ACCOUNTABLE_ALLOWED_HOSTS` environment variable.
 
 ### Not yet proven
 

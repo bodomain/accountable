@@ -34,6 +34,8 @@ def _allowed_hosts() -> set[str]:
     render = os.environ.get("RENDER_EXTERNAL_HOSTNAME", "").strip().lower()
     if render:
         hosts.add(render)
+    extra = os.environ.get("ACCOUNTABLE_ALLOWED_HOSTS", "")
+    hosts.update(host.strip().lower() for host in extra.split(",") if host.strip())
     return hosts
 
 
